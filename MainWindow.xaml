@@ -30,6 +30,13 @@
             <Setter Property="Fill" Value="#C9DAFF" />
             <Setter Property="IsHitTestVisible" Value="False" />
         </Style>
+        <Style x:Key="PressedButton" TargetType="Ellipse">
+            <Setter Property="Fill" Value="#6680B7FF" />
+            <Setter Property="Stroke" Value="#C6E3FF" />
+            <Setter Property="StrokeThickness" Value="2.5" />
+            <Setter Property="Visibility" Value="Collapsed" />
+            <Setter Property="IsHitTestVisible" Value="False" />
+        </Style>
         <Style TargetType="Slider">
             <Setter Property="Margin" Value="0,8,0,0" />
             <Setter Property="IsSnapToTickEnabled" Value="True" />
@@ -114,6 +121,24 @@
                     </Ellipse>
                     <Image Canvas.Left="245" Canvas.Top="70" Source="Assets/xbox-series-angled.png" Width="510" Height="340"
                            Stretch="Uniform" AutomationProperties.Name="Геймпад Xbox Series с видимыми LB, RB, LT и RT" />
+                    <Ellipse x:Name="GlowLT" Canvas.Left="357.5" Canvas.Top="87.5" Width="35" Height="23" Style="{StaticResource PressedButton}" />
+                    <Ellipse x:Name="GlowRT" Canvas.Left="608.5" Canvas.Top="87.5" Width="35" Height="23" Style="{StaticResource PressedButton}" />
+                    <Ellipse x:Name="GlowLB" Canvas.Left="353" Canvas.Top="111.5" Width="44" Height="21" Style="{StaticResource PressedButton}" />
+                    <Ellipse x:Name="GlowRB" Canvas.Left="604" Canvas.Top="111.5" Width="44" Height="21" Style="{StaticResource PressedButton}" />
+                    <Ellipse x:Name="GlowLS" Canvas.Left="353" Canvas.Top="192" Width="44" Height="44" Style="{StaticResource PressedButton}" />
+                    <Ellipse x:Name="GlowRS" Canvas.Left="543" Canvas.Top="269" Width="44" Height="44" Style="{StaticResource PressedButton}" />
+                    <Ellipse x:Name="GlowGuide" Canvas.Left="480" Canvas.Top="148" Width="40" Height="40" Style="{StaticResource PressedButton}" />
+                    <Ellipse x:Name="GlowView" Canvas.Left="452.5" Canvas.Top="202.5" Width="23" Height="23" Style="{StaticResource PressedButton}" />
+                    <Ellipse x:Name="GlowMenu" Canvas.Left="524.5" Canvas.Top="202.5" Width="23" Height="23" Style="{StaticResource PressedButton}" />
+                    <Ellipse x:Name="GlowShare" Canvas.Left="487" Canvas.Top="232" Width="26" Height="18" Style="{StaticResource PressedButton}" />
+                    <Ellipse x:Name="GlowY" Canvas.Left="609.5" Canvas.Top="163.5" Width="35" Height="35" Style="{StaticResource PressedButton}" />
+                    <Ellipse x:Name="GlowB" Canvas.Left="643.5" Canvas.Top="195.5" Width="35" Height="35" Style="{StaticResource PressedButton}" />
+                    <Ellipse x:Name="GlowA" Canvas.Left="609.5" Canvas.Top="228.5" Width="35" Height="35" Style="{StaticResource PressedButton}" />
+                    <Ellipse x:Name="GlowX" Canvas.Left="577.5" Canvas.Top="195.5" Width="35" Height="35" Style="{StaticResource PressedButton}" />
+                    <Ellipse x:Name="GlowUp" Canvas.Left="425" Canvas.Top="256" Width="24" Height="22" Style="{StaticResource PressedButton}" />
+                    <Ellipse x:Name="GlowDown" Canvas.Left="425" Canvas.Top="307" Width="24" Height="22" Style="{StaticResource PressedButton}" />
+                    <Ellipse x:Name="GlowLeft" Canvas.Left="402" Canvas.Top="280" Width="22" Height="24" Style="{StaticResource PressedButton}" />
+                    <Ellipse x:Name="GlowRight" Canvas.Left="451" Canvas.Top="280" Width="22" Height="24" Style="{StaticResource PressedButton}" />
                     <Polyline Points="40,94 310,94 340,99 375,99" Style="{StaticResource Leader}" />
                     <Ellipse Canvas.Left="371" Canvas.Top="95" Style="{StaticResource Pin}" />
                     <Polyline Points="40,165 310,165 353,122 375,122" Style="{StaticResource Leader}" />

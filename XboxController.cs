@@ -17,12 +17,19 @@ internal enum GamepadButtons : uint
     Up = 256,
     Down = 512,
     Left = 1024,
-    Right = 2048
+    Right = 2048,
+    LS = 1 << 12,
+    RS = 1 << 13,
+    Guide = 1 << 14,
+    Share = 1 << 15,
+    LT = 1 << 16,
+    RT = 1 << 17
 }
 
 internal struct GamepadReading
 {
     public GamepadButtons Buttons;
+    public GamepadButtons DisplayButtons;
     public float LeftTrigger, RightTrigger, LeftThumbstickX, LeftThumbstickY, RightThumbstickX, RightThumbstickY;
 }
 
@@ -32,8 +39,8 @@ internal sealed class XboxController : IDisposable
     private const string Sdl = "SDL3";
     private enum Button
     {
-        South = 0, East = 1, West = 2, North = 3, Back = 4, Start = 6,
-        LeftShoulder = 9, RightShoulder, Up, Down, Left, Right
+        South = 0, East = 1, West = 2, North = 3, Back = 4, Guide, Start,
+        LeftStick, RightStick, LeftShoulder, RightShoulder, Up, Down, Left, Right, Misc1
     }
     private enum Axis { LeftX, LeftY, RightX, RightY, LeftTrigger, RightTrigger }
     private nint gamepad;
@@ -108,6 +115,13 @@ internal sealed class XboxController : IDisposable
         state.RightThumbstickY = -SDL_GetGamepadAxis(gamepad, Axis.RightY) / 32768f;
         state.LeftTrigger = SDL_GetGamepadAxis(gamepad, Axis.LeftTrigger) / 32767f;
         state.RightTrigger = SDL_GetGamepadAxis(gamepad, Axis.RightTrigger) / 32767f;
+        state.DisplayButtons = state.Buttons;
+        if (SDL_GetGamepadButton(gamepad, Button.LeftStick)) state.DisplayButtons |= GamepadButtons.LS;
+        if (SDL_GetGamepadButton(gamepad, Button.RightStick)) state.DisplayButtons |= GamepadButtons.RS;
+        if (SDL_GetGamepadButton(gamepad, Button.Guide)) state.DisplayButtons |= GamepadButtons.Guide;
+        if (SDL_GetGamepadButton(gamepad, Button.Misc1)) state.DisplayButtons |= GamepadButtons.Share;
+        if (state.LeftTrigger > 0.25) state.DisplayButtons |= GamepadButtons.LT;
+        if (state.RightTrigger > 0.25) state.DisplayButtons |= GamepadButtons.RT;
         return true;
     }
 

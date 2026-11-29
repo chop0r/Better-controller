@@ -24,6 +24,8 @@ public partial class MainWindow : Window
     private readonly XboxController? controller;
     private ControllerSettings settings;
     private GamepadButtons previousButtons;
+    private GamepadButtons litButtons;
+    private readonly (GamepadButtons Button, UIElement Indicator)[] buttonIndicators;
     private static readonly (ButtonAction Action, string Label)[] Actions =
     [
         (ButtonAction.None, "Без действия"),
@@ -51,6 +53,27 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        buttonIndicators =
+        [
+            (GamepadButtons.LT, GlowLT),
+            (GamepadButtons.RT, GlowRT),
+            (GamepadButtons.LB, GlowLB),
+            (GamepadButtons.RB, GlowRB),
+            (GamepadButtons.LS, GlowLS),
+            (GamepadButtons.RS, GlowRS),
+            (GamepadButtons.Guide, GlowGuide),
+            (GamepadButtons.View, GlowView),
+            (GamepadButtons.Menu, GlowMenu),
+            (GamepadButtons.Share, GlowShare),
+            (GamepadButtons.Y, GlowY),
+            (GamepadButtons.B, GlowB),
+            (GamepadButtons.A, GlowA),
+            (GamepadButtons.X, GlowX),
+            (GamepadButtons.Up, GlowUp),
+            (GamepadButtons.Down, GlowDown),
+            (GamepadButtons.Left, GlowLeft),
+            (GamepadButtons.Right, GlowRight),
+        ];
         settings = ControllerSettings.Load(out var warning);
         InitializeSettings();
         SaveStatus.Text = warning;
@@ -102,6 +125,7 @@ public partial class MainWindow : Window
                 return;
             }
 
+            UpdateButtonIndicators(reading.DisplayButtons);
             if (changed || productId != product)
             {
                 productId = product;
@@ -201,8 +225,23 @@ public partial class MainWindow : Window
 
     private void Disconnect()
     {
+        UpdateButtonIndicators(GamepadButtons.None);
         productId = 0;
         ResetToGame();
+    }
+
+    private void UpdateButtonIndicators(GamepadButtons pressed)
+    {
+        GamepadButtons changed = litButtons ^ pressed;
+        if (changed == GamepadButtons.None)
+            return;
+
+        foreach (var (button, indicator) in buttonIndicators)
+        {
+            if ((changed & button) != 0)
+                indicator.Visibility = (pressed & button) != 0 ? Visibility.Visible : Visibility.Collapsed;
+        }
+        litButtons = pressed;
     }
 
     private static ModeSwitch CreateWindowShortcut(bool right) =>
