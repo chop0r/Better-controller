@@ -156,6 +156,19 @@ public partial class MainWindow : Window
 
             bool modeChordHeld = (reading.Buttons & (GamepadButtons.View | GamepadButtons.Menu)) ==
                 (GamepadButtons.View | GamepadButtons.Menu);
+            // Track the mode chord before the View guard suppresses desktop actions.
+            if (modeSwitch.Update(reading.Buttons, now))
+            {
+                cleanupPending = !input.Release();
+                bool wasDesktop = desktop;
+                desktop = !desktop && !cleanupPending;
+                if (desktop != wasDesktop)
+                    controller.PulseModeChange();
+                waitForNeutral = true;
+                RefreshStatus();
+                return;
+            }
+
             if (!modeChordHeld && keyboardShortcut.Update(reading.Buttons, now))
             {
                 OpenKeyboard();
@@ -185,18 +198,6 @@ public partial class MainWindow : Window
             if (shortcutInProgress)
             {
                 waitForNeutral = true;
-                return;
-            }
-
-            if (modeSwitch.Update(reading.Buttons, now))
-            {
-                cleanupPending = !input.Release();
-                bool wasDesktop = desktop;
-                desktop = !desktop && !cleanupPending;
-                if (desktop != wasDesktop)
-                    controller.PulseModeChange();
-                waitForNeutral = true;
-                RefreshStatus();
                 return;
             }
 
