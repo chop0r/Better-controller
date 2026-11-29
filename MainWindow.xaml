@@ -1,0 +1,14 @@
+<Window x:Class="PadControl.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Better-controller" Width="460" SizeToContent="Height" ResizeMode="CanMinimize">
+    <StackPanel Margin="24">
+        <TextBlock x:Name="ModeStatus" FontSize="24" FontWeight="SemiBold" />
+        <TextBlock x:Name="DeviceStatus" Margin="0,8,0,16" TextWrapping="Wrap" />
+        <TextBlock TextWrapping="Wrap" LineHeight="24">
+            Удерживайте View + Menu 1 секунду для смены режима.<LineBreak />
+            Левый стик — курсор, правый — прокрутка.<LineBreak />
+            A и B — кнопки мыши. LT и RT — скорость курсора.
+        </TextBlock>
+    </StackPanel>
+</Window>
