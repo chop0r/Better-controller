@@ -2,7 +2,8 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
-        Title="Better-controller" WindowStyle="None" PreviewKeyDown="OnWindowPreviewKeyDown" Width="1120" Height="730" MinWidth="740" MinHeight="550"
+        Title="Better-controller" Icon="Assets/Better-controller.ico" WindowStyle="None" PreviewKeyDown="OnWindowPreviewKeyDown"
+        Width="1120" Height="730" MinWidth="740" MinHeight="550"
         WindowStartupLocation="CenterScreen" Background="#0E1116" Foreground="#F1F3F7"
         FontFamily="Segoe UI" FontSize="14">
     <shell:WindowChrome.WindowChrome>
@@ -234,7 +235,10 @@
                 <Button Content="×" FontSize="19" Width="39" Padding="0" Click="CloseWindow" AutomationProperties.Name="{DynamicResource Close}" />
             </StackPanel>
             <Border Background="Transparent" MouseLeftButtonDown="DragTitleBar">
-                <TextBlock Text="Better-controller" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" Margin="15,0" />
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0">
+                    <Image Source="Assets/logo.png" Width="23" Height="23" Margin="0,0,8,0" />
+                    <TextBlock Text="Better-controller" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+                </StackPanel>
             </Border>
         </DockPanel>
         <Grid>

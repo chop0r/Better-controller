@@ -1,5 +1,7 @@
 # Better-controller
 
+![Better-controller logo](Assets/logo.png)
+
 [Русская версия](#русская-версия) · [Support the author](#support-the-author)
 
 Better-controller is a Windows utility for using an Xbox One or Xbox Series controller as a mouse and keyboard. It runs locally with SDL 3 and accepts supported Microsoft Xbox device IDs.
@@ -41,6 +43,10 @@ If you move the executable, save the startup option again from the new location.
 ## Support the author
 
 If you find the app useful, you can support [@chop0r](https://github.com/chop0r) on [DonationAlerts](https://www.donationalerts.com/r/chopor).
+
+## AI assistance and license
+
+Better-controller was built with the help of AI. The project is licensed under the [MIT License](LICENSE).
 
 [Technical research (RU)](RESEARCH.md) · [Roadmap (RU)](TASKS.md)
 
@@ -89,5 +95,9 @@ dotnet run --project .\Better-controller.csproj
 ## Поддержать автора
 
 Если программа пригодилась, автора [@chop0r](https://github.com/chop0r) можно поддержать через [DonationAlerts](https://www.donationalerts.com/r/chopor).
+
+## Использование ИИ и лицензия
+
+Better-controller создан с помощью ИИ. Проект распространяется по [лицензии MIT](LICENSE).
 
 [Техническое исследование](RESEARCH.md) · [План разработки](TASKS.md)
