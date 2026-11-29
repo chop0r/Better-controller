@@ -1,16 +1,13 @@
-using Windows.Gaming.Input;
-
 namespace PadControl;
 
-internal sealed class ModeSwitch
+internal sealed class ModeSwitch(GamepadButtons chord, TimeSpan hold)
 {
-    private const GamepadButtons Chord = GamepadButtons.View | GamepadButtons.Menu;
     private TimeSpan? pressedAt;
     private bool waitForRelease;
 
     internal bool Update(GamepadButtons buttons, TimeSpan now)
     {
-        var chordButtons = buttons & Chord;
+        var chordButtons = buttons & chord;
         if (chordButtons == GamepadButtons.None)
         {
             pressedAt = null;
@@ -18,10 +15,10 @@ internal sealed class ModeSwitch
         }
         else if (!waitForRelease)
         {
-            if (chordButtons == Chord)
+            if (chordButtons == chord)
             {
                 pressedAt ??= now;
-                if (now - pressedAt.Value >= TimeSpan.FromSeconds(1))
+                if (now - pressedAt.Value >= hold)
                 {
                     waitForRelease = true;
                     return true;

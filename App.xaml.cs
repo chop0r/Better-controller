@@ -17,6 +17,11 @@ public partial class App : Application
         }
 
         base.OnStartup(e);
+        var window = new MainWindow();
+        MainWindow = window;
+        if (e.Args.Contains(WindowsStartup.Argument, StringComparer.OrdinalIgnoreCase))
+            window.WindowState = WindowState.Minimized;
+        window.Show();
     }
 
     protected override void OnExit(ExitEventArgs e)
