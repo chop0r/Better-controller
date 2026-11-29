@@ -12,7 +12,7 @@ namespace PadControl;
 public partial class MainWindow : Window
 {
     private readonly Stopwatch clock = Stopwatch.StartNew();
-    private readonly DispatcherTimer timer = new(DispatcherPriority.Background)
+    private readonly DispatcherTimer timer = new(DispatcherPriority.Input)
     {
         Interval = TimeSpan.FromMilliseconds(16)
     };
@@ -209,8 +209,10 @@ public partial class MainWindow : Window
                 : reading.RightTrigger > 0.25 ? 1.75 : 1;
             GamepadButtons activeButtons = reading.Buttons |
                 (reading.DisplayButtons & (GamepadButtons.LS | GamepadButtons.RS));
-            if (!input.Update(reading.LeftThumbstickX, reading.LeftThumbstickY,
-                reading.RightThumbstickX, reading.RightThumbstickY, speed * settings.CursorSpeed / 100,
+            var (cursorX, cursorY, scrollX, scrollY) = settings.SwapSticks
+                ? (reading.RightThumbstickX, reading.RightThumbstickY, reading.LeftThumbstickX, reading.LeftThumbstickY)
+                : (reading.LeftThumbstickX, reading.LeftThumbstickY, reading.RightThumbstickX, reading.RightThumbstickY);
+            if (!input.Update(cursorX, cursorY, scrollX, scrollY, speed * settings.CursorSpeed / 100,
                 settings.ScrollSpeed / 100, settings.DeadZone / 100,
                 settings.IsDown(activeButtons, ButtonAction.LeftClick),
                 settings.IsDown(activeButtons, ButtonAction.RightClick), seconds) ||
@@ -365,6 +367,7 @@ public partial class MainWindow : Window
             CursorSpeed = CursorSpeed.Value,
             ScrollSpeed = ScrollSpeed.Value,
             DeadZone = StickDeadZone.Value,
+            SwapSticks = LeftStickAxis.SelectedIndex == 1,
             UseRightBumperToOpenWindow = WindowShortcutChoice.SelectedIndex == 1,
             EnglishInterface = LanguageChoice.SelectedIndex == 1,
             WelcomeSeen = settings.WelcomeSeen,

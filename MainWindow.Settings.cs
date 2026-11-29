@@ -10,18 +10,19 @@ namespace PadControl;
 
 public partial class MainWindow
 {
-    private readonly List<(TextBlock Label, ComboBox Choice)> keyboardOptions = [];
+    private readonly Dictionary<GamepadButtons, ComboBox> keyboardOptions = [];
     private bool updatingKeyboardOptions;
+    private bool updatingStickLayout;
     private readonly DispatcherTimer windowPriority = new() { Interval = TimeSpan.FromSeconds(5) };
-    private static readonly (string Russian, string English, bool Optional)[] KeyboardOptions =
+    private static readonly (string Russian, string English)[] KeyboardOptions =
     [
-        ("Ввести выбранную клавишу", "Type selected key", false),
-        ("Закрыть клавиатуру", "Close keyboard", false),
-        ("Стереть символ", "Backspace", false),
-        ("Пробел", "Space", false),
-        ("Сменить раскладку", "Switch layout", false),
-        ("Вторая кнопка смены раскладки", "Second layout shortcut", true),
-        ("Shift / Caps Lock", "Shift / Caps Lock", true)
+        ("Ввести выбранную клавишу", "Type selected key"),
+        ("Закрыть клавиатуру", "Close keyboard"),
+        ("Стереть символ", "Backspace"),
+        ("Пробел", "Space"),
+        ("Сменить раскладку", "Switch layout"),
+        ("Вторая кнопка смены раскладки", "Second layout shortcut"),
+        ("Shift / Caps Lock", "Shift / Caps Lock")
     ];
 
     private string T(string russian, string english) => settings.EnglishInterface ? english : russian;
@@ -34,24 +35,23 @@ public partial class MainWindow
 
     private void InitializeSettingsPages()
     {
-        for (int index = 0; index < KeyboardOptions.Length; index++)
-        {
-            var label = new TextBlock { VerticalAlignment = VerticalAlignment.Center };
-            var choice = new ComboBox { Width = 106 };
-            var line = new DockPanel { Margin = new Thickness(0, 5, 0, 5) };
-            DockPanel.SetDock(choice, Dock.Right);
-            line.Children.Add(choice);
-            line.Children.Add(label);
-            KeyboardBindingList.Children.Add(line);
-            keyboardOptions.Add((label, choice));
-            choice.SelectionChanged += (_, _) =>
-            {
-                if (!updatingKeyboardOptions)
-                    UpdateKeyboardPreview();
-            };
-        }
-
+        BuildKeyboardDiagram();
+        ModeChordVisual.Content = XboxButtonBadge.Chord(GamepadButtons.View, GamepadButtons.Menu);
+        KeyboardChordVisual.Content = XboxButtonBadge.Chord(GamepadButtons.View, GamepadButtons.Y);
+        ((ComboBoxItem)WindowShortcutChoice.Items[0]).Content = XboxButtonBadge.Chord(GamepadButtons.View, GamepadButtons.LB);
+        ((ComboBoxItem)WindowShortcutChoice.Items[1]).Content = XboxButtonBadge.Chord(GamepadButtons.View, GamepadButtons.RB);
         LanguageChoice.SelectedIndex = settings.EnglishInterface ? 1 : 0;
+        SetStickLayout(settings.SwapSticks);
+        LeftStickAxis.SelectionChanged += (_, _) =>
+        {
+            if (LeftStickAxis.SelectedIndex >= 0)
+                SetStickLayout(LeftStickAxis.SelectedIndex == 1);
+        };
+        RightStickAxis.SelectionChanged += (_, _) =>
+        {
+            if (RightStickAxis.SelectedIndex >= 0)
+                SetStickLayout(RightStickAxis.SelectedIndex == 0);
+        };
         ApplyInterfaceLanguage();
         LanguageChoice.SelectionChanged += ChangeInterfaceLanguage;
         CursorSpeed.ValueChanged += (_, _) => UpdateSliderCaptions();
@@ -98,21 +98,21 @@ public partial class MainWindow
         }
         GamepadButtons[] values = KeyboardValues(preserveDraft ? ReadKeyboardBindings() : settings.Keyboard);
         updatingKeyboardOptions = true;
-        for (int index = 0; index < keyboardOptions.Count; index++)
+        foreach (var (button, choice) in keyboardOptions)
         {
-            var (label, choice) = keyboardOptions[index];
-            var (russian, english, optional) = KeyboardOptions[index];
-            label.Text = T(russian, english);
-            System.Windows.Automation.AutomationProperties.SetName(choice, label.Text);
             choice.Items.Clear();
-            if (optional)
-                choice.Items.Add(new ComboBoxItem { Content = T("Без кнопки", "Unassigned"), Tag = GamepadButtons.None });
-            foreach (var button in KeyboardBindings.Choices)
-                choice.Items.Add(new ComboBoxItem { Content = ButtonName(button), Tag = button });
-            choice.SelectedValue = values[index];
+            choice.Items.Add(new ComboBoxItem { Content = T("Без действия", "No action"), Tag = 0 });
+            for (int index = 0; index < KeyboardOptions.Length; index++)
+            {
+                var (russian, english) = KeyboardOptions[index];
+                string label = T(russian, english);
+                choice.Items.Add(new ComboBoxItem { Content = label, ToolTip = label, Tag = index + 1 });
+            }
+            choice.SelectedIndex = Array.IndexOf(values, button) + 1;
         }
         updatingKeyboardOptions = false;
         UpdateKeyboardPreview();
+        UpdateWelcomeShortcuts();
         UpdateSliderCaptions();
         UpdatePageButtons();
     }
@@ -144,6 +144,16 @@ public partial class MainWindow
         DeadZoneCaption.Text = T("Мёртвая зона", "Dead zone") + $" · {StickDeadZone.Value:0}%";
     }
 
+    private void SetStickLayout(bool swapped)
+    {
+        if (updatingStickLayout)
+            return;
+        updatingStickLayout = true;
+        LeftStickAxis.SelectedIndex = swapped ? 1 : 0;
+        RightStickAxis.SelectedIndex = swapped ? 0 : 1;
+        updatingStickLayout = false;
+    }
+
     private void LoadDesktopBindings(ControllerSettings bindings)
     {
         SetActions(MapA, bindings.A);
@@ -171,19 +181,43 @@ public partial class MainWindow
     };
 
     private GamepadButtons ReadButton(int index) =>
-        keyboardOptions[index].Choice.SelectedValue is GamepadButtons button ? button : GamepadButtons.None;
+        keyboardOptions.FirstOrDefault(entry => entry.Value.SelectedIndex == index + 1).Key;
+
+    private void ChangeKeyboardAssignment(ComboBox changed, SelectionChangedEventArgs e)
+    {
+        if (updatingKeyboardOptions || changed.SelectedIndex < 0)
+            return;
+        if (changed.SelectedIndex > 0)
+        {
+            foreach (var choice in keyboardOptions.Values)
+            {
+                if (choice == changed || choice.SelectedIndex != changed.SelectedIndex)
+                    continue;
+                updatingKeyboardOptions = true;
+                choice.SelectedIndex = e.RemovedItems.Count > 0 &&
+                    e.RemovedItems[0] is ComboBoxItem { Tag: int previous } ? previous : 0;
+                updatingKeyboardOptions = false;
+                break;
+            }
+        }
+        UpdateKeyboardPreview();
+    }
 
     private void RestoreBindings(object sender, RoutedEventArgs e)
     {
         if (KeyboardPage.IsVisible)
         {
             var values = KeyboardValues(new());
-            for (int index = 0; index < keyboardOptions.Count; index++)
-                keyboardOptions[index].Choice.SelectedValue = values[index];
+            updatingKeyboardOptions = true;
+            foreach (var (button, choice) in keyboardOptions)
+                choice.SelectedIndex = Array.IndexOf(values, button) + 1;
+            updatingKeyboardOptions = false;
+            UpdateKeyboardPreview();
         }
         else
         {
             LoadDesktopBindings(new());
+            SetStickLayout(false);
         }
         SaveStatus.Text = T("Назначения сброшены. Нажмите «Сохранить настройки».",
             "Default bindings selected. Click Save settings to apply.");
@@ -208,18 +242,31 @@ public partial class MainWindow
     private static readonly Brush ActiveTab = new SolidColorBrush(Color.FromRgb(46, 65, 98));
     private static readonly Brush InactiveTab = new SolidColorBrush(Color.FromRgb(26, 35, 50));
 
-    private void ToggleOptions(object sender, RoutedEventArgs e)
-    {
-        bool open = OptionsPanel.Visibility != Visibility.Visible;
-        OptionsPanel.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
-        OptionsButton.Background = open ? ActiveTab : InactiveTab;
-    }
+    private void ToggleOptions(object sender, RoutedEventArgs e) =>
+        SetOptionsOpen(OptionsOverlay.Visibility != Visibility.Visible);
 
     private void ShowGuide(object sender, RoutedEventArgs e)
     {
-        OptionsPanel.Visibility = Visibility.Collapsed;
-        OptionsButton.Background = InactiveTab;
+        SetOptionsOpen(false);
         WelcomePanel.Visibility = Visibility.Visible;
+    }
+
+    private void UpdateWelcomeShortcuts()
+    {
+        WelcomeShortcuts.Children.Clear();
+        AddWelcomeShortcut(GamepadButtons.Menu, T("Смена режима · 1 с", "Switch mode · 1 s"));
+        AddWelcomeShortcut(GamepadButtons.Y, T("Открыть клавиатуру", "Open keyboard"));
+        AddWelcomeShortcut(settings.UseRightBumperToOpenWindow ? GamepadButtons.RB : GamepadButtons.LB,
+            T("Показать окно · 1 с", "Show window · 1 s"));
+    }
+
+    private void AddWelcomeShortcut(GamepadButtons second, string text)
+    {
+        var item = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 2, 14, 2) };
+        item.Children.Add(XboxButtonBadge.Chord(GamepadButtons.View, second));
+        item.Children.Add(new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(6, 0, 0, 0) });
+        WelcomeShortcuts.Children.Add(item);
     }
 
     private void OpenSupport(object sender, RoutedEventArgs e)

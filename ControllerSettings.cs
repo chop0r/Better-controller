@@ -18,6 +18,7 @@ internal sealed record ControllerSettings
     public double CursorSpeed { get; init; } = 100;
     public double ScrollSpeed { get; init; } = 100;
     public double DeadZone { get; init; } = 20;
+    public bool SwapSticks { get; init; }
     public bool UseRightBumperToOpenWindow { get; init; }
     public bool EnglishInterface { get; init; } =
         System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName != "ru";

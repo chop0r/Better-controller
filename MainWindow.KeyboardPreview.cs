@@ -7,33 +7,55 @@ namespace PadControl;
 
 public partial class MainWindow
 {
-    private static readonly (GamepadButtons Button, double X, double Y)[] DiagramButtons =
+    private static readonly (GamepadButtons Button, double LabelX, double LabelY, string Line)[] DiagramButtons =
     [
-        (GamepadButtons.LB, 130, 52), (GamepadButtons.RB, 381, 52),
-        (GamepadButtons.View, 219, 144), (GamepadButtons.Menu, 291, 144),
-        (GamepadButtons.LS, 130, 144), (GamepadButtons.RS, 320, 221),
-        (GamepadButtons.Y, 382, 111), (GamepadButtons.B, 416, 143),
-        (GamepadButtons.X, 350, 143), (GamepadButtons.A, 382, 176)
+        (GamepadButtons.LB, 40, 36, "40,80 300,80 345,73 375,73"),
+        (GamepadButtons.View, 40, 101, "40,145 294,145 314,125 423,125 464,165"),
+        (GamepadButtons.LS, 40, 172, "40,216 300,216 351,165 375,165"),
+        (GamepadButtons.RS, 40, 289, "40,333 420,333 511,242 565,242"),
+        (GamepadButtons.RB, 755, 14, "755,58 686,58 671,73 626,73"),
+        (GamepadButtons.Menu, 755, 67, "755,111 703,111 657,109 592,109 536,165"),
+        (GamepadButtons.Y, 755, 120, "755,164 718,164 686,132 627,132"),
+        (GamepadButtons.B, 755, 174, "755,218 714,218 661,164"),
+        (GamepadButtons.A, 755, 228, "755,272 702,272 627,197"),
+        (GamepadButtons.X, 755, 282, "755,326 690,326 595,231 595,164")
     ];
     private static readonly Brush PreviewKey = new SolidColorBrush(Color.FromRgb(43, 55, 75));
     private static readonly Brush PreviewDigits = new SolidColorBrush(Color.FromRgb(41, 76, 104));
 
+    private void BuildKeyboardDiagram()
+    {
+        foreach (var (button, x, y, line) in DiagramButtons)
+        {
+            var points = PointCollection.Parse(line);
+            var trace = new System.Windows.Shapes.Polyline { Points = points, Style = (Style)FindResource("Leader") };
+            KeyboardDiagram.Children.Add(trace);
+            Point endpoint = points[^1];
+            var pin = new System.Windows.Shapes.Ellipse { Style = (Style)FindResource("Pin") };
+            Canvas.SetLeft(pin, endpoint.X - 4);
+            Canvas.SetTop(pin, endpoint.Y - 4);
+            KeyboardDiagram.Children.Add(pin);
+
+            var chooser = new ComboBox();
+            System.Windows.Automation.AutomationProperties.SetName(chooser, ButtonName(button));
+            chooser.SelectionChanged += (_, e) => ChangeKeyboardAssignment(chooser, e);
+            keyboardOptions.Add(button, chooser);
+
+            var badge = XboxButtonBadge.Create(button, 16, emphasized: true);
+            badge.HorizontalAlignment = HorizontalAlignment.Left;
+            badge.Margin = new Thickness(0, 0, 0, 3);
+            var label = new StackPanel { Width = 205 };
+            label.Children.Add(badge);
+            label.Children.Add(chooser);
+            Canvas.SetLeft(label, x);
+            Canvas.SetTop(label, y);
+            KeyboardDiagram.Children.Add(label);
+        }
+    }
+
     private void UpdateKeyboardPreview()
     {
         var draft = ReadKeyboardBindings();
-        var assignments = KeyboardValues(draft);
-        KeyboardDiagram.Children.Clear();
-        foreach (var (button, x, y) in DiagramButtons)
-        {
-            int action = Array.IndexOf(assignments, button);
-            var badge = XboxButtonBadge.Create(button, 24, action >= 0);
-            badge.Opacity = action >= 0 ? 1 : 0.78;
-            badge.ToolTip = action >= 0 ? keyboardOptions[action].Label.Text : ButtonName(button);
-            Canvas.SetLeft(badge, x - badge.Width / 2);
-            Canvas.SetTop(badge, y - badge.Height / 2);
-            KeyboardDiagram.Children.Add(badge);
-        }
-
         KeyboardPreview.Children.Clear();
         foreach (string row in new[] { "1234567890", "QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM" })
         {

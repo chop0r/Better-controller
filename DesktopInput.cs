@@ -8,7 +8,8 @@ namespace PadControl;
 internal sealed class DesktopInput
 {
     private const uint LeftDown = 0x0002, LeftUp = 0x0004, RightDown = 0x0008, RightUp = 0x0010;
-    private static readonly nuint ExtraInfo = 0x4243544C;
+    internal static readonly nuint ExtraInfo = 0x4243544C;
+    internal bool IsLeftHeld => leftHeld;
     private bool leftHeld;
     private bool rightHeld;
     private readonly HashSet<ushort> heldKeys = [];

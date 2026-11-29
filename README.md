@@ -13,11 +13,13 @@ Better-controller is a Windows utility for using an Xbox One or Xbox Series cont
 - Press **View + Y** to open the on-screen keyboard from either mode. The D-pad and left stick navigate by key. The right stick moves a pointer inside the keyboard. **A** types and **B** closes by default. Physical **Esc** also closes it.
 - Hold **View + LB** for one second to restore the settings window. You can choose **View + RB** instead. Minimize the app to keep it running in the background.
 - **Options** contains the guide, the author support link, the window shortcut, startup and the interface language. The EN/RU language choice applies immediately. On a fresh installation, the app opens in Russian if Windows uses Russian, and in English otherwise.
-- Cursor speed, scroll speed, the stick dead zone and a reset for each set of bindings are available in the main window.
+- The main window has cursor and scroll speed controls, a stick dead zone and a reset for each set of bindings. You can swap the sticks' tilt actions independently of their L3/R3 press actions.
+
+![Options dialog over the blurred controller screen](docs/screenshots/options.png)
 
 ## On-screen keyboard
 
-The globe shows the current layout. Xbox-style badges on the globe, Space, Backspace and Shift reflect the current assignments. Press Shift once for the next uppercase letter or symbol, twice quickly for Caps Lock. Shift defaults to **L3**. The **Keyboard mode** page shows **View + Y**, a controller diagram and a keyboard preview that updates while you edit its bindings.
+The globe shows the current layout. Xbox-style badges on the globe, Space, Backspace and Shift reflect the current assignments. Press Shift once for the next uppercase letter or symbol, twice quickly for Caps Lock. Shift defaults to **L3**. On the **Keyboard mode** page, change each button's action next to its callout on the controller diagram. The keyboard preview updates as you edit bindings.
 
 ![Keyboard mode bindings page](docs/screenshots/keyboard-bindings.png)
 
@@ -59,11 +61,13 @@ Better-controller позволяет управлять Windows с геймпа�
 - Нажмите **View + Y**, чтобы открыть экранную клавиатуру из любого режима. ✚ и левый стик перемещают выделение по клавишам. Правый стик двигает указатель внутри клавиатуры. По умолчанию **A** вводит символ, **B** закрывает клавиатуру. Закрыть её можно и физической клавишей **Esc**.
 - Удерживайте **View + LB** секунду, чтобы восстановить окно настроек. Сочетание можно заменить на **View + RB**. Чтобы приложение продолжило работать в фоне, сверните его.
 - В меню **«Опции»** находятся подсказка, ссылка поддержки автора, сочетание вызова окна, автозапуск и язык интерфейса. Язык применяется сразу. При первом запуске программа использует русский, если он выбран в Windows, и английский в остальных случаях.
-- Скорость курсора и прокрутки, мёртвая зона и сброс назначений доступны в основном окне.
+- Скорость курсора и прокрутки, мёртвая зона и сброс назначений доступны в основном окне. Наклоны стиков можно поменять местами независимо от действий нажатий L3/R3.
+
+![Окно опций поверх размытой схемы геймпада](docs/screenshots/ru/options.png)
 
 ## Экранная клавиатура
 
-Глобус показывает текущую раскладку. Значки Xbox на глобусе, пробеле, Backspace и Shift обновляются вместе с назначениями. Одно нажатие Shift включает верхний регистр для следующего символа, два быстрых включают Caps Lock. По умолчанию Shift назначен на **L3**. На странице **«Режим клавиатуры»** видно сочетание **View + Y**, схему Xbox и миниатюру клавиатуры, которая обновляется при изменении назначений.
+Глобус показывает текущую раскладку. Значки Xbox на глобусе, пробеле, Backspace и Shift обновляются вместе с назначениями. Одно нажатие Shift включает верхний регистр для следующего символа, два быстрых включают Caps Lock. По умолчанию Shift назначен на **L3**. На странице **«Режим клавиатуры»** действие каждой кнопки выбирается в выноске на схеме Xbox. Миниатюра клавиатуры обновляется при выборе.
 
 ![Настройки кнопок экранной клавиатуры](docs/screenshots/ru/keyboard-bindings.png)
 
