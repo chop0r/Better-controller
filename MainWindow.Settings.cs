@@ -1,0 +1,229 @@
+using System.ComponentModel;
+using System.Diagnostics;
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Threading;
+
+namespace PadControl;
+
+public partial class MainWindow
+{
+    private readonly List<(TextBlock Label, ComboBox Choice)> keyboardOptions = [];
+    private readonly DispatcherTimer windowPriority = new() { Interval = TimeSpan.FromSeconds(5) };
+    private static readonly (string Russian, string English, bool Optional)[] KeyboardOptions =
+    [
+        ("Ввести выбранную клавишу", "Type selected key", false),
+        ("Закрыть клавиатуру", "Close keyboard", false),
+        ("Стереть символ", "Backspace", false),
+        ("Пробел", "Space", false),
+        ("Сменить раскладку", "Switch layout", false),
+        ("Вторая кнопка смены раскладки", "Second layout shortcut", true),
+        ("Shift / Caps Lock", "Shift / Caps Lock", true)
+    ];
+
+    private string T(string russian, string english) => settings.EnglishInterface ? english : russian;
+    private static string ButtonName(GamepadButtons button) => button switch
+    {
+        GamepadButtons.LS => "L3",
+        GamepadButtons.RS => "R3",
+        _ => button.ToString()
+    };
+
+    private void InitializeSettingsPages()
+    {
+        for (int index = 0; index < KeyboardOptions.Length; index++)
+        {
+            var label = new TextBlock { VerticalAlignment = VerticalAlignment.Center };
+            var choice = new ComboBox { Width = 146, HorizontalAlignment = HorizontalAlignment.Right };
+            var line = new DockPanel { MaxWidth = 650, HorizontalAlignment = HorizontalAlignment.Left,
+                Width = 540, Margin = new Thickness(0, 4, 0, 4) };
+            DockPanel.SetDock(choice, Dock.Right);
+            line.Children.Add(choice);
+            line.Children.Add(label);
+            KeyboardBindingList.Children.Add(line);
+            keyboardOptions.Add((label, choice));
+        }
+
+        LanguageChoice.SelectedIndex = settings.EnglishInterface ? 1 : 0;
+        ApplyInterfaceLanguage();
+        CursorSpeed.ValueChanged += (_, _) => UpdateSliderCaptions();
+        ScrollSpeed.ValueChanged += (_, _) => UpdateSliderCaptions();
+        StickDeadZone.ValueChanged += (_, _) => UpdateSliderCaptions();
+        windowPriority.Tick += (_, _) =>
+        {
+            windowPriority.Stop();
+            Topmost = false;
+        };
+        Activated += (_, _) =>
+        {
+            if (windowPriority.IsEnabled)
+            {
+                windowPriority.Stop();
+                Topmost = false;
+            }
+        };
+        Closed += (_, _) => windowPriority.Stop();
+        if (!settings.WelcomeSeen)
+            WelcomePanel.Visibility = Visibility.Visible;
+    }
+
+    private void ApplyInterfaceLanguage()
+    {
+        InterfaceText.Apply(settings.EnglishInterface);
+        LoadDesktopBindings(settings);
+        GamepadButtons[] values = KeyboardValues(settings.Keyboard);
+        for (int index = 0; index < keyboardOptions.Count; index++)
+        {
+            var (label, choice) = keyboardOptions[index];
+            var (russian, english, optional) = KeyboardOptions[index];
+            label.Text = T(russian, english);
+            System.Windows.Automation.AutomationProperties.SetName(choice, label.Text);
+            choice.Items.Clear();
+            if (optional)
+                choice.Items.Add(new ComboBoxItem { Content = T("Без кнопки", "Unassigned"), Tag = GamepadButtons.None });
+            foreach (var button in KeyboardBindings.Choices)
+                choice.Items.Add(new ComboBoxItem { Content = ButtonName(button), Tag = button });
+            choice.SelectedValue = values[index];
+        }
+        UpdateSliderCaptions();
+        UpdatePageButtons();
+    }
+
+    private void UpdateSliderCaptions()
+    {
+        CursorCaption.Text = T("Скорость курсора", "Cursor speed") + $" · {CursorSpeed.Value:0}%";
+        ScrollCaption.Text = T("Скорость прокрутки", "Scroll speed") + $" · {ScrollSpeed.Value:0}%";
+        DeadZoneCaption.Text = T("Мёртвая зона", "Dead zone") + $" · {StickDeadZone.Value:0}%";
+    }
+
+    private void LoadDesktopBindings(ControllerSettings bindings)
+    {
+        SetActions(MapA, bindings.A);
+        SetActions(MapB, bindings.B);
+        SetActions(MapX, bindings.X);
+        SetActions(MapY, bindings.Y);
+        SetActions(MapLB, bindings.LB);
+        SetActions(MapRB, bindings.RB);
+        SetActions(MapLS, bindings.LS);
+        SetActions(MapRS, bindings.RS);
+        SetActions(MapUp, bindings.Up);
+        SetActions(MapDown, bindings.Down);
+        SetActions(MapLeft, bindings.Left);
+        SetActions(MapRight, bindings.Right);
+    }
+
+    private static GamepadButtons[] KeyboardValues(KeyboardBindings bindings) =>
+        [bindings.Select, bindings.Close, bindings.Erase, bindings.Space, bindings.Language, bindings.SecondLanguage, bindings.Shift];
+
+    private KeyboardBindings ReadKeyboardBindings() => new()
+    {
+        Select = ReadButton(0), Close = ReadButton(1), Erase = ReadButton(2),
+        Space = ReadButton(3), Language = ReadButton(4), SecondLanguage = ReadButton(5), Shift = ReadButton(6)
+    };
+
+    private GamepadButtons ReadButton(int index) =>
+        keyboardOptions[index].Choice.SelectedValue is GamepadButtons button ? button : GamepadButtons.None;
+
+    private void RestoreBindings(object sender, RoutedEventArgs e)
+    {
+        if (KeyboardPage.IsVisible)
+        {
+            var values = KeyboardValues(new());
+            for (int index = 0; index < keyboardOptions.Count; index++)
+                keyboardOptions[index].Choice.SelectedValue = values[index];
+        }
+        else
+        {
+            LoadDesktopBindings(new());
+        }
+        SaveStatus.Text = T("Назначения сброшены. Нажмите «Сохранить настройки».",
+            "Default bindings selected. Click Save settings to apply.");
+    }
+
+    private void ShowDesktopPage(object sender, RoutedEventArgs e) => SetPage(false);
+    private void ShowKeyboardPage(object sender, RoutedEventArgs e) => SetPage(true);
+
+    private void SetPage(bool keyboardPage)
+    {
+        DesktopPage.Visibility = keyboardPage ? Visibility.Collapsed : Visibility.Visible;
+        KeyboardPage.Visibility = keyboardPage ? Visibility.Visible : Visibility.Collapsed;
+        UpdatePageButtons();
+    }
+
+    private void UpdatePageButtons()
+    {
+        DesktopPageButton.Background = DesktopPage.Visibility == Visibility.Visible ? Brushes.LightSteelBlue : Brushes.Gainsboro;
+        KeyboardPageButton.Background = KeyboardPage.Visibility == Visibility.Visible ? Brushes.LightSteelBlue : Brushes.Gainsboro;
+    }
+
+    private void ShowGuide(object sender, RoutedEventArgs e) => WelcomePanel.Visibility = Visibility.Visible;
+
+    private void OpenSupport(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            using var browser = Process.Start(new ProcessStartInfo("https://www.donationalerts.com/r/chopor")
+                { UseShellExecute = true });
+        }
+        catch (Win32Exception)
+        {
+            SaveStatus.Text = T("Не удалось открыть ссылку поддержки.", "Could not open the support link.");
+        }
+    }
+
+    private void DismissGuide(object sender, RoutedEventArgs e)
+    {
+        WelcomePanel.Visibility = Visibility.Collapsed;
+        if (settings.WelcomeSeen)
+            return;
+        var updated = settings with { WelcomeSeen = true };
+        try
+        {
+            updated.Save();
+            settings = updated;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            SaveStatus.Text = T("Не удалось сохранить состояние подсказки.", "Could not save the guide preference.");
+        }
+    }
+
+    private void ShowControllerWindow()
+    {
+        if (keyboard is not null)
+            CloseKeyboard();
+
+        cleanupPending = !input.Release();
+        waitForNeutral = true;
+        if (WindowState == WindowState.Minimized)
+            WindowState = WindowState.Normal;
+
+        Topmost = true;
+        windowPriority.Stop();
+        windowPriority.Start();
+        Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() =>
+        {
+            if (Activate())
+            {
+                windowPriority.Stop();
+                Topmost = false;
+            }
+        }));
+    }
+
+    private static string EnglishActionLabel(ButtonAction action, string original) => action switch
+    {
+        ButtonAction.None => "No action",
+        ButtonAction.LeftClick => "Left mouse button",
+        ButtonAction.RightClick => "Right mouse button",
+        ButtonAction.Windows => "Win · Start",
+        ButtonAction.SwitchWindow => "Alt + Tab · Switch window",
+        ButtonAction.TaskView => "Win + Tab · Task view",
+        ButtonAction.OnScreenKeyboard => "Windows on-screen keyboard",
+        ButtonAction.BetterKeyboard => "Better-controller keyboard",
+        ButtonAction.Space => "Space",
+        _ => original
+    };
+}

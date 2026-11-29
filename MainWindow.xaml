@@ -97,7 +97,25 @@
         </Style>
     </Window.Resources>
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-        <Grid Margin="28,22,28,20" MaxWidth="1140">
+        <StackPanel Margin="28,14,28,20" MaxWidth="1140">
+            <DockPanel Margin="0,0,0,8">
+                <Button DockPanel.Dock="Right" Content="{DynamicResource Help}" Click="ShowGuide" Padding="12,4" />
+                <Button DockPanel.Dock="Right" Content="{DynamicResource Support}" Click="OpenSupport" Padding="12,4" Margin="0,0,8,0" />
+                <StackPanel Orientation="Horizontal">
+                    <Button x:Name="DesktopPageButton" Content="{DynamicResource DesktopTab}" Click="ShowDesktopPage" Padding="14,5" Margin="0,0,8,0" />
+                    <Button x:Name="KeyboardPageButton" Content="{DynamicResource KeyboardTab}" Click="ShowKeyboardPage" Padding="14,5" />
+                </StackPanel>
+            </DockPanel>
+            <Border x:Name="WelcomePanel" Background="#202C41" CornerRadius="6" Padding="12" Margin="0,0,0,9" Visibility="Collapsed">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="{DynamicResource Dismiss}" Click="DismissGuide" Padding="10,4" Margin="12,0,0,0" />
+                    <StackPanel>
+                        <TextBlock Text="{DynamicResource WelcomeTitle}" FontWeight="SemiBold" Margin="0,0,0,4" />
+                        <TextBlock Text="{DynamicResource Welcome}" TextWrapping="Wrap" />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+        <Grid x:Name="DesktopPage">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
@@ -179,23 +197,25 @@
                     <Polyline Points="469,291 487,291" Style="{StaticResource Leader}" />
                     <StackPanel Canvas.Left="40" Canvas.Top="50" Width="219">
                         <TextBlock Text="LT" Style="{StaticResource KeyLabel}" />
-                        <TextBlock Text="Точный курсор" FontSize="17" />
+                        <TextBlock Text="{DynamicResource Precision}" FontSize="17" />
                     </StackPanel>
                     <StackPanel Canvas.Left="40" Canvas.Top="121" Width="219">
                         <TextBlock Text="LB" Style="{StaticResource KeyLabel}" />
                         <ComboBox x:Name="MapLB" AutomationProperties.Name="Назначение кнопки LB" />
                     </StackPanel>
                     <StackPanel Canvas.Left="40" Canvas.Top="205" Width="219">
-                        <TextBlock Text="LS" Style="{StaticResource KeyLabel}" />
-                        <TextBlock Text="Движение курсора" FontSize="17" />
+                        <TextBlock Text="LS / L3" Style="{StaticResource KeyLabel}" />
+                        <TextBlock Text="{DynamicResource Move}" FontSize="17" />
+                        <ComboBox x:Name="MapLS" ToolTip="L3" AutomationProperties.Name="L3" Margin="0,6,0,0" />
                     </StackPanel>
                     <StackPanel Canvas.Left="40" Canvas.Top="343" Width="219">
-                        <TextBlock Text="RS" Style="{StaticResource KeyLabel}" />
-                        <TextBlock Text="Прокрутка" FontSize="17" />
+                        <TextBlock Text="RS / R3" Style="{StaticResource KeyLabel}" />
+                        <TextBlock Text="{DynamicResource Scroll}" FontSize="17" />
+                        <ComboBox x:Name="MapRS" ToolTip="R3" AutomationProperties.Name="R3" Margin="0,6,0,0" />
                     </StackPanel>
                     <StackPanel Canvas.Left="755" Canvas.Top="25" Width="219">
                         <TextBlock Text="RT" Style="{StaticResource KeyLabel}" />
-                        <TextBlock Text="Быстрый курсор" FontSize="17" />
+                        <TextBlock Text="{DynamicResource Fast}" FontSize="17" />
                     </StackPanel>
                     <StackPanel Canvas.Left="755" Canvas.Top="86" Width="219">
                         <TextBlock Text="RB" Style="{StaticResource KeyLabel}" />
@@ -235,43 +255,58 @@
                     <Ellipse Canvas.Left="532" Canvas.Top="210" Style="{StaticResource Pin}" />
                     <StackPanel Canvas.Left="385" Canvas.Top="8" Width="230">
                         <TextBlock Text="VIEW + MENU" Style="{StaticResource KeyLabel}" TextAlignment="Center" />
-                        <TextBlock Text="Смена режима · удерживать 1 с" TextAlignment="Center" />
+                        <TextBlock Text="{DynamicResource ModeHint}" TextAlignment="Center" />
                     </StackPanel>
                 </Canvas>
             </Viewbox>
             <Border Grid.Row="2" BorderBrush="#293344" BorderThickness="0,1,0,1" Padding="0,15">
                 <UniformGrid Columns="3">
                     <StackPanel Margin="0,0,20,0">
-                        <TextBlock Text="{Binding ElementName=CursorSpeed, Path=Value, StringFormat='Скорость курсора · {0:0}%'}" />
+                        <TextBlock x:Name="CursorCaption" />
                         <Slider x:Name="CursorSpeed" Value="100" Minimum="25" Maximum="250" TickFrequency="5" AutomationProperties.Name="Скорость курсора" />
                     </StackPanel>
                     <StackPanel Margin="0,0,20,0">
-                        <TextBlock Text="{Binding ElementName=ScrollSpeed, Path=Value, StringFormat='Скорость прокрутки · {0:0}%'}" />
+                        <TextBlock x:Name="ScrollCaption" />
                         <Slider x:Name="ScrollSpeed" Value="100" Minimum="25" Maximum="250" TickFrequency="5" AutomationProperties.Name="Скорость прокрутки" />
                     </StackPanel>
                     <StackPanel>
-                        <TextBlock Text="{Binding ElementName=StickDeadZone, Path=Value, StringFormat='Мёртвая зона · {0:0}%'}" />
+                        <TextBlock x:Name="DeadZoneCaption" />
                         <Slider x:Name="StickDeadZone" Value="20" Minimum="5" Maximum="50" TickFrequency="1" AutomationProperties.Name="Мёртвая зона стиков" />
                     </StackPanel>
                 </UniformGrid>
             </Border>
-            <DockPanel Grid.Row="3" Margin="0,13,0,0" LastChildFill="True">
-                <Button DockPanel.Dock="Right" Content="Сохранить настройки" Padding="16,7"
-                        Background="#B9CDFC" Foreground="#111C34" FontWeight="SemiBold" Click="SaveSettings" />
+        </Grid>
+            <StackPanel x:Name="KeyboardPage" Visibility="Collapsed" Margin="0,20,0,16">
+                <TextBlock Text="{DynamicResource KeyboardTab}" FontSize="26" FontWeight="SemiBold" />
+                <TextBlock Text="{DynamicResource KeyboardHelp}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,8,0,16" />
+                <StackPanel x:Name="KeyboardBindingList" />
+            </StackPanel>
+            <DockPanel Margin="0,13,0,0" LastChildFill="True">
+                <Button DockPanel.Dock="Right" Content="{DynamicResource Reset}" Padding="10,7" Margin="8,0,0,0"
+                        Click="RestoreBindings" VerticalAlignment="Top" />
+                <Button DockPanel.Dock="Right" Content="{DynamicResource Save}" Padding="16,7"
+                        Background="#B9CDFC" Foreground="#111C34" FontWeight="SemiBold" Click="SaveSettings" VerticalAlignment="Top" />
                 <StackPanel Margin="0,0,12,0">
                     <WrapPanel>
-                        <CheckBox x:Name="AutoStartup" Content="Запускать свёрнутым при входе в Windows"
+                        <CheckBox x:Name="AutoStartup" Content="{DynamicResource Startup}"
                                   Foreground="#F1F3F7" Margin="0,7,18,5" />
-                        <TextBlock Text="Вызов окна · 1 с" Margin="0,6,8,5" />
+                        <TextBlock Text="{DynamicResource ShowWindow}" Margin="0,6,8,5" />
                         <ComboBox x:Name="WindowShortcutChoice" Width="120" AutomationProperties.Name="Комбинация вызова окна">
                             <ComboBoxItem Content="View + LB" />
                             <ComboBoxItem Content="View + RB" />
                         </ComboBox>
                     </WrapPanel>
-                    <TextBlock Text="Клавиатура · View + Y" Style="{StaticResource Muted}" Margin="0,4,0,0" />
+                    <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                        <TextBlock Text="{DynamicResource Interface}" Margin="0,4,10,0" />
+                        <ComboBox x:Name="LanguageChoice" Width="126" AutomationProperties.Name="{DynamicResource Interface}">
+                            <ComboBoxItem Content="Русский" />
+                            <ComboBoxItem Content="English" />
+                        </ComboBox>
+                    </StackPanel>
+                    <TextBlock Text="{DynamicResource KeyboardHint}" Style="{StaticResource Muted}" Margin="0,4,0,0" />
                     <TextBlock x:Name="SaveStatus" Style="{StaticResource Muted}" TextWrapping="Wrap" />
                 </StackPanel>
             </DockPanel>
-        </Grid>
+        </StackPanel>
     </ScrollViewer>
 </Window>

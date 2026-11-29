@@ -77,7 +77,8 @@ public partial class MainWindow : Window
         ];
         settings = ControllerSettings.Load(out var warning);
         InitializeSettings();
-        SaveStatus.Text = warning;
+        InitializeSettingsPages();
+        SaveStatus.Text = warning is null ? null : T(warning, "Could not read the saved settings. Defaults were loaded.");
         try
         {
             AutoStartup.IsChecked = WindowsStartup.IsEnabled();
@@ -85,7 +86,7 @@ public partial class MainWindow : Window
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or SecurityException)
         {
             AutoStartup.IsEnabled = false;
-            SaveStatus.Text = "Не удалось прочитать настройку автозапуска Windows.";
+            SaveStatus.Text = T("Не удалось прочитать настройку автозапуска Windows.", "Could not read Windows startup settings.");
         }
         RefreshStatus();
         try
@@ -94,7 +95,7 @@ public partial class MainWindow : Window
         }
         catch (Exception error) when (error is DllNotFoundException or EntryPointNotFoundException or InvalidOperationException)
         {
-            DeviceStatus.Text = $"Не удалось запустить чтение Xbox через SDL. {error.Message}";
+            DeviceStatus.Text = T("Не удалось запустить чтение Xbox через SDL.", "Could not initialize Xbox input through SDL.") + $" {error.Message}";
             return;
         }
 
@@ -139,6 +140,14 @@ public partial class MainWindow : Window
                 return;
             }
 
+            bool modeChordHeld = (reading.Buttons & (GamepadButtons.View | GamepadButtons.Menu)) ==
+                (GamepadButtons.View | GamepadButtons.Menu);
+            if (!modeChordHeld && windowShortcut.Update(reading.Buttons, now))
+            {
+                ShowControllerWindow();
+                return;
+            }
+
             if (keyboard is not null)
             {
                 if (!keyboard.Update(reading, now))
@@ -160,8 +169,6 @@ public partial class MainWindow : Window
                 return;
             }
 
-            bool modeChordHeld = (reading.Buttons & (GamepadButtons.View | GamepadButtons.Menu)) ==
-                (GamepadButtons.View | GamepadButtons.Menu);
             // Track the mode chord before the View guard suppresses desktop actions.
             if (modeSwitch.Update(reading.Buttons, now))
             {
@@ -178,18 +185,6 @@ public partial class MainWindow : Window
             if (!modeChordHeld && keyboardShortcut.Update(reading.Buttons, now))
             {
                 OpenKeyboard();
-                return;
-            }
-
-            if (!modeChordHeld && windowShortcut.Update(reading.Buttons, now))
-            {
-                cleanupPending = !input.Release();
-                waitForNeutral = true;
-                if (WindowState == WindowState.Minimized)
-                    WindowState = WindowState.Normal;
-                Topmost = true;
-                Activate();
-                Topmost = false;
                 return;
             }
 
@@ -212,21 +207,25 @@ public partial class MainWindow : Window
 
             double speed = reading.LeftTrigger > 0.25 ? 0.28
                 : reading.RightTrigger > 0.25 ? 1.75 : 1;
+            GamepadButtons activeButtons = reading.Buttons |
+                (reading.DisplayButtons & (GamepadButtons.LS | GamepadButtons.RS));
             if (!input.Update(reading.LeftThumbstickX, reading.LeftThumbstickY,
                 reading.RightThumbstickX, reading.RightThumbstickY, speed * settings.CursorSpeed / 100,
                 settings.ScrollSpeed / 100, settings.DeadZone / 100,
-                settings.IsDown(reading.Buttons, ButtonAction.LeftClick),
-                settings.IsDown(reading.Buttons, ButtonAction.RightClick), seconds) ||
-                !SendNewActions(reading.Buttons))
+                settings.IsDown(activeButtons, ButtonAction.LeftClick),
+                settings.IsDown(activeButtons, ButtonAction.RightClick), seconds) ||
+                !SendNewActions(activeButtons))
             {
                 ResetToGame();
-                DeviceStatus.Text = "Windows отклонила эмуляцию ввода. Включите Desktop повторно.";
+                DeviceStatus.Text = T("Windows отклонила эмуляцию ввода. Включите Desktop повторно.",
+                    "Windows rejected simulated input. Enable Desktop Mode again.");
             }
         }
         catch (Exception error) when (error is COMException or InvalidOperationException or UnauthorizedAccessException)
         {
             Disconnect();
-            DeviceStatus.Text = "Контроллер временно недоступен. Выполняется повторный поиск.";
+            DeviceStatus.Text = T("Контроллер временно недоступен. Выполняется повторный поиск.",
+                "Controller temporarily unavailable. Searching again.");
         }
     }
 
@@ -278,7 +277,7 @@ public partial class MainWindow : Window
         if (cleanupPending || foreground == 0)
             return;
 
-        keyboard = new KeyboardWindow(input, foreground);
+        keyboard = new KeyboardWindow(input, foreground, settings.Keyboard, settings.EnglishInterface);
         keyboard.Show();
         RefreshStatus();
     }
@@ -322,12 +321,13 @@ public partial class MainWindow : Window
         desktop = false;
         waitForNeutral = true;
         modeSwitch.Reset();
+        windowShortcut.Reset();
         cleanupPending = !input.Release();
         RefreshStatus();
     }
 
     private bool IsNeutral(GamepadReading reading) =>
-        reading.Buttons == GamepadButtons.None &&
+        (reading.Buttons | (reading.DisplayButtons & (GamepadButtons.LS | GamepadButtons.RS))) == GamepadButtons.None &&
         reading.LeftTrigger < 0.20 && reading.RightTrigger < 0.20 &&
         DesktopInput.IsStickNeutral(reading.LeftThumbstickX, reading.LeftThumbstickY, settings.DeadZone / 100) &&
         DesktopInput.IsStickNeutral(reading.RightThumbstickX, reading.RightThumbstickY, settings.DeadZone / 100);
@@ -339,39 +339,43 @@ public partial class MainWindow : Window
         StickDeadZone.Value = settings.DeadZone;
         WindowShortcutChoice.SelectedIndex = settings.UseRightBumperToOpenWindow ? 1 : 0;
         windowShortcut = CreateWindowShortcut(settings.UseRightBumperToOpenWindow);
-        SetActions(MapA, settings.A);
-        SetActions(MapB, settings.B);
-        SetActions(MapX, settings.X);
-        SetActions(MapY, settings.Y);
-        SetActions(MapLB, settings.LB);
-        SetActions(MapRB, settings.RB);
-        SetActions(MapUp, settings.Up);
-        SetActions(MapDown, settings.Down);
-        SetActions(MapLeft, settings.Left);
-        SetActions(MapRight, settings.Right);
+        LoadDesktopBindings(settings);
     }
 
-    private static void SetActions(ComboBox control, ButtonAction selected)
+    private void SetActions(ComboBox control, ButtonAction selected)
     {
+        control.Items.Clear();
         foreach (var (action, label) in Actions)
-            control.Items.Add(new ComboBoxItem { Content = label, Tag = action });
+            control.Items.Add(new ComboBoxItem { Content = T(label, EnglishActionLabel(action, label)), Tag = action });
         control.SelectedValue = selected;
     }
 
     private void SaveSettings(object sender, RoutedEventArgs e)
     {
+        var bindings = ReadKeyboardBindings();
+        if (!bindings.IsValid())
+        {
+            SaveStatus.Text = T("Назначьте разные кнопки для действий клавиатуры.", "Assign a different button to each keyboard action.");
+            return;
+        }
+
         var updated = new ControllerSettings
         {
             CursorSpeed = CursorSpeed.Value,
             ScrollSpeed = ScrollSpeed.Value,
             DeadZone = StickDeadZone.Value,
             UseRightBumperToOpenWindow = WindowShortcutChoice.SelectedIndex == 1,
+            EnglishInterface = LanguageChoice.SelectedIndex == 1,
+            WelcomeSeen = settings.WelcomeSeen,
+            Keyboard = bindings,
             A = (ButtonAction)MapA.SelectedValue,
             B = (ButtonAction)MapB.SelectedValue,
             X = (ButtonAction)MapX.SelectedValue,
             Y = (ButtonAction)MapY.SelectedValue,
             LB = (ButtonAction)MapLB.SelectedValue,
             RB = (ButtonAction)MapRB.SelectedValue,
+            LS = (ButtonAction)MapLS.SelectedValue,
+            RS = (ButtonAction)MapRS.SelectedValue,
             Up = (ButtonAction)MapUp.SelectedValue,
             Down = (ButtonAction)MapDown.SelectedValue,
             Left = (ButtonAction)MapLeft.SelectedValue,
@@ -383,14 +387,17 @@ public partial class MainWindow : Window
             updated.Save();
             settings = updated;
             windowShortcut = CreateWindowShortcut(updated.UseRightBumperToOpenWindow);
+            windowShortcut.Reset();
             cleanupPending = !input.Release();
             waitForNeutral = true;
             modeSwitch.Reset();
-            SaveStatus.Text = "Настройки сохранены.";
+            ApplyInterfaceLanguage();
+            RefreshStatus();
+            SaveStatus.Text = T("Настройки сохранены.", "Settings saved.");
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            SaveStatus.Text = $"Не удалось сохранить настройки. {error.Message}";
+            SaveStatus.Text = T("Не удалось сохранить настройки.", "Could not save settings.") + $" {error.Message}";
             return;
         }
 
@@ -401,15 +408,16 @@ public partial class MainWindow : Window
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or SecurityException or InvalidOperationException)
         {
-            SaveStatus.Text = "Управление сохранено. Windows не удалось изменить автозапуск.";
+            SaveStatus.Text = T("Управление сохранено. Windows не удалось изменить автозапуск.",
+                "Bindings saved. Windows could not update startup settings.");
         }
     }
 
     private void RefreshStatus()
     {
-        ModeStatus.Text = keyboard is not null ? "Клавиатура" : desktop ? "Desktop Mode" : "Game Mode";
-        DeviceStatus.Text = cleanupPending ? "Ожидание отпускания кнопок мыши."
-            : productId == 0 ? "Ожидание Microsoft Xbox One или Xbox Series."
+        ModeStatus.Text = keyboard is not null ? T("Клавиатура", "Keyboard") : desktop ? "Desktop Mode" : "Game Mode";
+        DeviceStatus.Text = cleanupPending ? T("Ожидание отпускания кнопок мыши.", "Waiting for mouse buttons to release.")
+            : productId == 0 ? T("Ожидание Microsoft Xbox One или Xbox Series.", "Waiting for a Microsoft Xbox One or Xbox Series controller.")
             : $"Microsoft Xbox (045E:{productId:X4})";
     }
 

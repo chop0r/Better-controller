@@ -3,6 +3,8 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Shapes;
+using System.Windows.Media.Effects;
 
 namespace PadControl;
 
@@ -10,25 +12,39 @@ internal sealed class KeyboardWindow : Window
 {
     private static readonly string[] English = ["qwertyuiop", "asdfghjkl", "zxcvbnm,.", "-=/\\;'`[]"];
     private static readonly string[] Russian = ["йцукенгшщзхъ", "фывапролджэ", "ячсмитьбю.", "-=/\\,;ё!?"];
-    private static readonly string[] Commands = ["RU/EN", "Shift", "Пробел", "⌫", "Enter", "Esc"];
     private static readonly Brush Normal = new SolidColorBrush(Color.FromRgb(43, 55, 75));
+    private static readonly Brush Numbers = new SolidColorBrush(Color.FromRgb(48, 67, 91));
     private static readonly Brush Selected = new SolidColorBrush(Color.FromRgb(75, 108, 170));
     private readonly StackPanel keyRows = new();
+    private readonly Canvas pointerLayer = new() { IsHitTestVisible = false, ClipToBounds = true };
+    private readonly Ellipse pointer = new()
+    {
+        Width = 17, Height = 17, Stroke = Brushes.White, StrokeThickness = 2,
+        Fill = new SolidColorBrush(Color.FromArgb(150, 113, 189, 255)),
+        Effect = new DropShadowEffect { Color = Color.FromRgb(113, 189, 255), BlurRadius = 14, ShadowDepth = 0, Opacity = 1 },
+        Visibility = Visibility.Collapsed
+    };
     private readonly TextBlock heading = new() { FontSize = 20, Margin = new Thickness(0, 0, 0, 12) };
     private readonly List<List<Border>> keys = [];
     private readonly DesktopInput input;
     private readonly nint target;
+    private readonly KeyboardBindings bindings;
+    private readonly bool english;
     private GamepadButtons previous;
     private GamepadButtons direction;
     private TimeSpan repeatAt;
+    private TimeSpan lastFrame;
+    private TimeSpan? lastShift;
     private int row, column;
-    private bool russian, shift, waitingForRelease = true, closed;
+    private bool russian, shift, caps, waitingForRelease = true, closed;
 
-    internal KeyboardWindow(DesktopInput input, nint target)
+    internal KeyboardWindow(DesktopInput input, nint target, KeyboardBindings? bindings = null, bool english = false)
     {
         this.input = input;
         this.target = target;
-        Title = "Клавиатура Better-controller";
+        this.bindings = bindings ?? new();
+        this.english = english;
+        Title = english ? "Better-controller keyboard" : "Клавиатура Better-controller";
         WindowStyle = WindowStyle.None;
         ResizeMode = ResizeMode.NoResize;
         ShowActivated = false;
@@ -41,10 +57,16 @@ internal sealed class KeyboardWindow : Window
         FontFamily = new FontFamily("Segoe UI");
         var layout = new StackPanel { Margin = new Thickness(20) };
         layout.Children.Add(heading);
-        layout.Children.Add(keyRows);
+        var surface = new Grid();
+        surface.Children.Add(keyRows);
+        surface.Children.Add(pointerLayer);
+        pointerLayer.Children.Add(pointer);
+        layout.Children.Add(surface);
         layout.Children.Add(new TextBlock
         {
-            Text = "Крестовина / левый стик · выбор     A · ввод     B · закрыть     X · стереть     Y · пробел     LB / RB · язык",
+            Text = english
+                ? $"D-pad / left stick · select    Right stick · pointer    {this.bindings.Select} · type    {this.bindings.Close} · close"
+                : $"Крестовина / левый стик · выбор    Правый стик · курсор    {this.bindings.Select} · ввод    {this.bindings.Close} · закрыть",
             Foreground = Brushes.LightSteelBlue, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 0)
         });
         Content = layout;
@@ -77,7 +99,9 @@ internal sealed class KeyboardWindow : Window
     {
         if (closed || target == 0 || ForegroundHandle != target)
             return false;
-        var buttons = reading.Buttons;
+        double seconds = Math.Clamp((now - lastFrame).TotalSeconds, 0, 0.05);
+        lastFrame = now;
+        var buttons = reading.Buttons | (reading.DisplayButtons & (GamepadButtons.LS | GamepadButtons.RS));
         if (waitingForRelease)
         {
             waitingForRelease = buttons != GamepadButtons.None ||
@@ -87,10 +111,12 @@ internal sealed class KeyboardWindow : Window
 
         var pressed = buttons & ~previous;
         previous = buttons;
-        if (pressed.HasFlag(GamepadButtons.B))
+        if ((pressed & bindings.Close) != 0)
             return false;
-        if (pressed.HasFlag(GamepadButtons.LB) || pressed.HasFlag(GamepadButtons.RB))
+        if ((pressed & (bindings.Language | bindings.SecondLanguage)) != 0)
             ChangeLanguage();
+        if ((pressed & bindings.Shift) != 0)
+            ToggleShift(now);
 
         var move = buttons & (GamepadButtons.Up | GamepadButtons.Down | GamepadButtons.Left | GamepadButtons.Right);
         if (move == GamepadButtons.None)
@@ -105,17 +131,61 @@ internal sealed class KeyboardWindow : Window
         {
             int vertical = move.HasFlag(GamepadButtons.Up) ? -1 : move.HasFlag(GamepadButtons.Down) ? 1 : 0;
             int horizontal = move.HasFlag(GamepadButtons.Left) ? -1 : move.HasFlag(GamepadButtons.Right) ? 1 : 0;
-            keys[row][column].Background = Normal;
-            row = Math.Clamp(row + vertical, 0, keys.Count - 1);
-            column = Math.Clamp(column + horizontal, 0, keys[row].Count - 1);
-            keys[row][column].Background = Selected;
+            pointer.Visibility = Visibility.Collapsed;
+            SelectKey(row + vertical, column + horizontal);
             repeatAt = now + TimeSpan.FromMilliseconds(move == direction ? 110 : 310);
         }
         direction = move;
+        if (move == GamepadButtons.None)
+            MovePointer(reading.RightThumbstickX, reading.RightThumbstickY, seconds);
 
-        return (!pressed.HasFlag(GamepadButtons.X) || input.SendKey(0x08)) &&
-            (!pressed.HasFlag(GamepadButtons.Y) || input.SendKey(0x20)) &&
-            (!pressed.HasFlag(GamepadButtons.A) || ActivateKey());
+        return ((pressed & bindings.Erase) == 0 || input.SendKey(0x08)) &&
+            ((pressed & bindings.Space) == 0 || input.SendKey(0x20)) &&
+            ((pressed & bindings.Select) == 0 || ActivateKey(now));
+    }
+
+    private void SelectKey(int nextRow, int nextColumn)
+    {
+        keys[row][column].Background = row == 0 ? Numbers : Normal;
+        row = Math.Clamp(nextRow, 0, keys.Count - 1);
+        column = Math.Clamp(nextColumn, 0, keys[row].Count - 1);
+        keys[row][column].Background = Selected;
+    }
+
+    private void MovePointer(double x, double y, double seconds)
+    {
+        double length = Math.Sqrt(x * x + y * y);
+        const double deadZone = 0.22;
+        if (length <= deadZone || !keyRows.IsArrangeValid ||
+            pointerLayer.ActualWidth < 17 || pointerLayer.ActualHeight < 17)
+            return;
+        const double radius = 8.5;
+        Point point;
+        if (pointer.Visibility != Visibility.Visible)
+        {
+            var focused = keys[row][column];
+            point = focused.TranslatePoint(new Point(focused.ActualWidth / 2, focused.ActualHeight / 2), pointerLayer);
+            pointer.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            point = new Point(Canvas.GetLeft(pointer) + radius, Canvas.GetTop(pointer) + radius);
+        }
+        double speed = 740 * Math.Clamp((length - deadZone) / (1 - deadZone), 0, 1) * seconds / length;
+        point.X = Math.Clamp(point.X + x * speed, radius, pointerLayer.ActualWidth - radius);
+        point.Y = Math.Clamp(point.Y - y * speed, radius, pointerLayer.ActualHeight - radius);
+        Canvas.SetLeft(pointer, point.X - radius);
+        Canvas.SetTop(pointer, point.Y - radius);
+        for (int nextRow = 0; nextRow < keyRows.Children.Count; nextRow++)
+        {
+            var line = (FrameworkElement)keyRows.Children[nextRow];
+            Point local = pointerLayer.TranslatePoint(point, line);
+            if (local.Y < 0 || local.Y >= line.ActualHeight || line.ActualWidth <= 0)
+                continue;
+            int nextColumn = (int)(local.X / line.ActualWidth * keys[nextRow].Count);
+            SelectKey(nextRow, nextColumn);
+            break;
+        }
     }
 
     private void ChangeLanguage()
@@ -124,12 +194,12 @@ internal sealed class KeyboardWindow : Window
         Rebuild();
     }
 
-    private bool ActivateKey()
+    private bool ActivateKey(TimeSpan now)
     {
         if (row < keys.Count - 1)
         {
-            var label = (string)((TextBlock)keys[row][column].Child).Text;
-            bool sent = input.SendCharacter(label[0]);
+            bool sent = input.SendCharacter(((string)keys[row][column].Tag)[0]);
+            lastShift = null;
             if (shift)
             {
                 shift = false;
@@ -141,7 +211,7 @@ internal sealed class KeyboardWindow : Window
         switch (column)
         {
             case 0: ChangeLanguage(); return true;
-            case 1: shift = !shift; Rebuild(); return true;
+            case 1: ToggleShift(now); return true;
             case 2: return input.SendKey(0x20);
             case 3: return input.SendKey(0x08);
             case 4: return input.SendKey(0x0D);
@@ -149,20 +219,41 @@ internal sealed class KeyboardWindow : Window
         }
     }
 
+    private void ToggleShift(TimeSpan now)
+    {
+        if (caps)
+        {
+            caps = false;
+            lastShift = null;
+        }
+        else if (lastShift is { } previousShift && now - previousShift <= TimeSpan.FromMilliseconds(420))
+        {
+            caps = true;
+            shift = false;
+            lastShift = null;
+        }
+        else
+        {
+            shift = !shift;
+            lastShift = shift ? now : null;
+        }
+        Rebuild();
+    }
+
     private void Rebuild()
     {
-        heading.Text = $"Клавиатура · {(russian ? "RU" : "EN")}{(shift ? " · Shift" : "")}";
+        heading.Text = (english ? "Keyboard" : "Клавиатура") + (caps ? " · Caps Lock" : shift ? " · Shift" : "");
         keyRows.Children.Clear();
         keys.Clear();
-        AddRow((shift ? "!@#$%^&*()" : "1234567890").Select(value => value.ToString()));
+        AddRow((shift ? "!@#$%^&*()" : "1234567890").Select(value => value.ToString()), Numbers);
         foreach (string letters in russian ? Russian : English)
-            AddRow((shift ? letters.ToUpperInvariant() : letters).Select(value => value.ToString()));
-        AddRow(Commands);
+            AddRow((shift ^ caps ? letters.ToUpperInvariant() : letters).Select(value => value.ToString()));
+        AddRow(["🌐", caps ? "⇧ Caps" : "⇧", english ? "Space" : "Пробел", "⌫", "Enter", "Esc"], shortcuts: true);
         column = Math.Min(column, keys[row].Count - 1);
         keys[row][column].Background = Selected;
     }
 
-    private void AddRow(IEnumerable<string> labels)
+    private void AddRow(IEnumerable<string> labels, Brush? background = null, bool shortcuts = false)
     {
         var line = new System.Windows.Controls.Primitives.UniformGrid { Rows = 1 };
         var items = new List<Border>();
@@ -170,8 +261,8 @@ internal sealed class KeyboardWindow : Window
         {
             var item = new Border
             {
-                Background = Normal, CornerRadius = new CornerRadius(6), Margin = new Thickness(2),
-                Height = 40, Child = new TextBlock
+                Background = background ?? Normal, CornerRadius = new CornerRadius(6), Margin = new Thickness(2),
+                Height = shortcuts ? 47 : 40, Tag = label, Child = shortcuts ? ShortcutFace(label, items.Count) : new TextBlock
                 {
                     Text = label, FontSize = 19, HorizontalAlignment = HorizontalAlignment.Center,
                     VerticalAlignment = VerticalAlignment.Center
@@ -182,6 +273,49 @@ internal sealed class KeyboardWindow : Window
         }
         keys.Add(items);
         keyRows.Children.Add(line);
+    }
+
+    private Grid ShortcutFace(string label, int index)
+    {
+        var face = new Grid();
+        face.Children.Add(new TextBlock
+        {
+            Text = label, FontSize = 18, HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 0, index == 0 ? 10 : 0)
+        });
+        if (index == 0)
+        {
+            AddBadge(face, bindings.Language, HorizontalAlignment.Left);
+            AddBadge(face, bindings.SecondLanguage, HorizontalAlignment.Right);
+            face.Children.Add(new TextBlock
+            {
+                Text = russian ? "RU" : "EN", FontSize = 9, Foreground = Brushes.LightSteelBlue,
+                HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Bottom,
+                Margin = new Thickness(0, 0, 0, 3)
+            });
+        }
+        else if (index is 1 or 2 or 3)
+        {
+            AddBadge(face, index switch { 1 => bindings.Shift, 2 => bindings.Space, _ => bindings.Erase },
+                HorizontalAlignment.Right);
+        }
+        return face;
+    }
+
+    private static void AddBadge(Grid face, GamepadButtons button, HorizontalAlignment side)
+    {
+        if (button == GamepadButtons.None)
+            return;
+        face.Children.Add(new Border
+        {
+            Background = Brushes.LightSteelBlue, CornerRadius = new CornerRadius(4), Padding = new Thickness(4, 1, 4, 1),
+            Margin = new Thickness(4), HorizontalAlignment = side, VerticalAlignment = VerticalAlignment.Top,
+            Child = new TextBlock
+            {
+                Text = button switch { GamepadButtons.LS => "L3", GamepadButtons.RS => "R3", _ => button.ToString() },
+                FontSize = 10, Foreground = Brushes.MidnightBlue, FontWeight = FontWeights.SemiBold
+            }
+        });
     }
 
     protected override void OnSourceInitialized(EventArgs e)
