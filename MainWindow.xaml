@@ -37,6 +37,14 @@
             <Setter Property="Visibility" Value="Collapsed" />
             <Setter Property="IsHitTestVisible" Value="False" />
         </Style>
+        <Style x:Key="StickDirection" TargetType="Path">
+            <Setter Property="Data" Value="M 23,4 A 34,34 0 0 1 49,4 L 45,14 A 24,24 0 0 0 27,14 Z" />
+            <Setter Property="Fill" Value="#CC80B7FF" />
+            <Setter Property="Stroke" Value="#D8EDFF" />
+            <Setter Property="StrokeThickness" Value="1.5" />
+            <Setter Property="Visibility" Value="Collapsed" />
+            <Setter Property="IsHitTestVisible" Value="False" />
+        </Style>
         <Style TargetType="Slider">
             <Setter Property="Margin" Value="0,8,0,0" />
             <Setter Property="IsSnapToTickEnabled" Value="True" />
@@ -127,6 +135,12 @@
                     <Ellipse x:Name="GlowRB" Canvas.Left="604" Canvas.Top="111.5" Width="44" Height="21" Style="{StaticResource PressedButton}" />
                     <Ellipse x:Name="GlowLS" Canvas.Left="353" Canvas.Top="192" Width="44" Height="44" Style="{StaticResource PressedButton}" />
                     <Ellipse x:Name="GlowRS" Canvas.Left="543" Canvas.Top="269" Width="44" Height="44" Style="{StaticResource PressedButton}" />
+                    <Path x:Name="LeftStickDirection" Canvas.Left="339" Canvas.Top="178" Style="{StaticResource StickDirection}">
+                        <Path.RenderTransform><RotateTransform x:Name="LeftStickRotation" CenterX="36" CenterY="36" /></Path.RenderTransform>
+                    </Path>
+                    <Path x:Name="RightStickDirection" Canvas.Left="529" Canvas.Top="255" Style="{StaticResource StickDirection}">
+                        <Path.RenderTransform><RotateTransform x:Name="RightStickRotation" CenterX="36" CenterY="36" /></Path.RenderTransform>
+                    </Path>
                     <Ellipse x:Name="GlowGuide" Canvas.Left="480" Canvas.Top="148" Width="40" Height="40" Style="{StaticResource PressedButton}" />
                     <Ellipse x:Name="GlowView" Canvas.Left="452.5" Canvas.Top="202.5" Width="23" Height="23" Style="{StaticResource PressedButton}" />
                     <Ellipse x:Name="GlowMenu" Canvas.Left="524.5" Canvas.Top="202.5" Width="23" Height="23" Style="{StaticResource PressedButton}" />

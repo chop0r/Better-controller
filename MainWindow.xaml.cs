@@ -4,6 +4,7 @@ using System.Runtime.InteropServices;
 using System.Security;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 using System.Windows.Threading;
 
 namespace PadControl;
@@ -126,6 +127,11 @@ public partial class MainWindow : Window
             }
 
             UpdateButtonIndicators(reading.DisplayButtons);
+            double deadZone = settings.DeadZone / 100;
+            UpdateStickDirection(LeftStickDirection, LeftStickRotation,
+                reading.LeftThumbstickX, reading.LeftThumbstickY, deadZone);
+            UpdateStickDirection(RightStickDirection, RightStickRotation,
+                reading.RightThumbstickX, reading.RightThumbstickY, deadZone);
             if (changed || productId != product)
             {
                 productId = product;
@@ -227,8 +233,24 @@ public partial class MainWindow : Window
     private void Disconnect()
     {
         UpdateButtonIndicators(GamepadButtons.None);
+        LeftStickDirection.Visibility = Visibility.Collapsed;
+        RightStickDirection.Visibility = Visibility.Collapsed;
         productId = 0;
         ResetToGame();
+    }
+
+    private static void UpdateStickDirection(UIElement indicator, RotateTransform rotation,
+        double x, double y, double deadZone)
+    {
+        if (DesktopInput.IsStickNeutral(x, y, deadZone))
+        {
+            indicator.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        double sector = Math.Floor(Math.Atan2(x, y) * 4 / Math.PI + 0.5);
+        rotation.Angle = sector * 45;
+        indicator.Visibility = Visibility.Visible;
     }
 
     private void UpdateButtonIndicators(GamepadButtons pressed)
