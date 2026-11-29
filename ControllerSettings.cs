@@ -19,7 +19,8 @@ internal sealed record ControllerSettings
     public double ScrollSpeed { get; init; } = 100;
     public double DeadZone { get; init; } = 20;
     public bool UseRightBumperToOpenWindow { get; init; }
-    public bool EnglishInterface { get; init; }
+    public bool EnglishInterface { get; init; } =
+        System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName != "ru";
     public bool WelcomeSeen { get; init; }
     public KeyboardBindings Keyboard { get; init; } = new();
     public ButtonAction A { get; init; } = ButtonAction.LeftClick;
@@ -65,7 +66,8 @@ internal sealed record ControllerSettings
                 Enum.IsDefined(saved.Up) && Enum.IsDefined(saved.Down) &&
                 Enum.IsDefined(saved.Left) && Enum.IsDefined(saved.Right))
                 return saved.Keyboard is not null && saved.Keyboard.IsValid()
-                    ? saved : saved with { Keyboard = new() };
+                    ? saved with { Keyboard = saved.Keyboard.WithCurrentDefaults() }
+                    : saved with { Keyboard = new() };
         }
         catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException)
         {

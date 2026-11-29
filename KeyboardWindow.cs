@@ -13,7 +13,7 @@ internal sealed class KeyboardWindow : Window
     private static readonly string[] English = ["qwertyuiop", "asdfghjkl", "zxcvbnm,.", "-=/\\;'`[]"];
     private static readonly string[] Russian = ["йцукенгшщзхъ", "фывапролджэ", "ячсмитьбю.", "-=/\\,;ё!?"];
     private static readonly Brush Normal = new SolidColorBrush(Color.FromRgb(43, 55, 75));
-    private static readonly Brush Numbers = new SolidColorBrush(Color.FromRgb(48, 67, 91));
+    private static readonly Brush Numbers = new SolidColorBrush(Color.FromRgb(41, 76, 104));
     private static readonly Brush Selected = new SolidColorBrush(Color.FromRgb(75, 108, 170));
     private readonly StackPanel keyRows = new();
     private readonly Canvas pointerLayer = new() { IsHitTestVisible = false, ClipToBounds = true };
@@ -62,13 +62,12 @@ internal sealed class KeyboardWindow : Window
         surface.Children.Add(pointerLayer);
         pointerLayer.Children.Add(pointer);
         layout.Children.Add(surface);
-        layout.Children.Add(new TextBlock
-        {
-            Text = english
-                ? $"D-pad / left stick · select    Right stick · pointer    {this.bindings.Select} · type    {this.bindings.Close} · close"
-                : $"Крестовина / левый стик · выбор    Правый стик · курсор    {this.bindings.Select} · ввод    {this.bindings.Close} · закрыть",
-            Foreground = Brushes.LightSteelBlue, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 0)
-        });
+        var hints = new WrapPanel { Margin = new Thickness(0, 10, 0, 0) };
+        AddHint(hints, english ? "✚ / left stick · select" : "✚ / левый стик · выбор");
+        AddHint(hints, english ? "Right stick · pointer" : "Правый стик · курсор");
+        AddHint(hints, english ? "type" : "ввод", this.bindings.Select);
+        AddHint(hints, english ? "/ Esc · close" : "/ Esc · закрыть", this.bindings.Close);
+        layout.Children.Add(hints);
         Content = layout;
         Rebuild();
 
@@ -97,7 +96,7 @@ internal sealed class KeyboardWindow : Window
 
     internal bool Update(GamepadReading reading, TimeSpan now)
     {
-        if (closed || target == 0 || ForegroundHandle != target)
+        if (closed || target == 0 || ForegroundHandle != target || GetAsyncKeyState(0x1B) < 0)
             return false;
         double seconds = Math.Clamp((now - lastFrame).TotalSeconds, 0, 0.05);
         lastFrame = now;
@@ -182,8 +181,17 @@ internal sealed class KeyboardWindow : Window
             Point local = pointerLayer.TranslatePoint(point, line);
             if (local.Y < 0 || local.Y >= line.ActualHeight || line.ActualWidth <= 0)
                 continue;
-            int nextColumn = (int)(local.X / line.ActualWidth * keys[nextRow].Count);
-            SelectKey(nextRow, nextColumn);
+            var rowKeys = keys[nextRow];
+            for (int index = 0; index < rowKeys.Count; index++)
+            {
+                var key = rowKeys[index];
+                Point keyPoint = pointerLayer.TranslatePoint(point, key);
+                if (keyPoint.X <= key.ActualWidth + key.Margin.Right || index == rowKeys.Count - 1)
+                {
+                    SelectKey(nextRow, index);
+                    break;
+                }
+            }
             break;
         }
     }
@@ -255,7 +263,12 @@ internal sealed class KeyboardWindow : Window
 
     private void AddRow(IEnumerable<string> labels, Brush? background = null, bool shortcuts = false)
     {
-        var line = new System.Windows.Controls.Primitives.UniformGrid { Rows = 1 };
+        Panel line = shortcuts ? new Grid() : new System.Windows.Controls.Primitives.UniformGrid { Rows = 1 };
+        if (line is Grid commands)
+        {
+            foreach (double width in new[] { 0.82, 1, 2.35, 1, 1, 1 })
+                commands.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(width, GridUnitType.Star) });
+        }
         var items = new List<Border>();
         foreach (string label in labels)
         {
@@ -268,6 +281,8 @@ internal sealed class KeyboardWindow : Window
                     VerticalAlignment = VerticalAlignment.Center
                 }
             };
+            if (shortcuts)
+                Grid.SetColumn(item, items.Count);
             items.Add(item);
             line.Children.Add(item);
         }
@@ -306,16 +321,24 @@ internal sealed class KeyboardWindow : Window
     {
         if (button == GamepadButtons.None)
             return;
-        face.Children.Add(new Border
+        var badge = XboxButtonBadge.Create(button);
+        badge.Margin = new Thickness(3);
+        badge.HorizontalAlignment = side;
+        badge.VerticalAlignment = VerticalAlignment.Top;
+        face.Children.Add(badge);
+    }
+
+    private static void AddHint(WrapPanel hints, string text, GamepadButtons button = GamepadButtons.None)
+    {
+        var hint = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 15, 3) };
+        if (button != GamepadButtons.None)
         {
-            Background = Brushes.LightSteelBlue, CornerRadius = new CornerRadius(4), Padding = new Thickness(4, 1, 4, 1),
-            Margin = new Thickness(4), HorizontalAlignment = side, VerticalAlignment = VerticalAlignment.Top,
-            Child = new TextBlock
-            {
-                Text = button switch { GamepadButtons.LS => "L3", GamepadButtons.RS => "R3", _ => button.ToString() },
-                FontSize = 10, Foreground = Brushes.MidnightBlue, FontWeight = FontWeights.SemiBold
-            }
-        });
+            var badge = XboxButtonBadge.Create(button, 14);
+            badge.Margin = new Thickness(0, 0, 4, 0);
+            hint.Children.Add(badge);
+        }
+        hint.Children.Add(new TextBlock { Text = text, Foreground = Brushes.LightSteelBlue, VerticalAlignment = VerticalAlignment.Center });
+        hints.Children.Add(hint);
     }
 
     protected override void OnSourceInitialized(EventArgs e)
@@ -337,6 +360,7 @@ internal sealed class KeyboardWindow : Window
     private struct MonitorInfo { public int Size; public Rect Monitor, Work; public uint Flags; }
 
     [DllImport("user32.dll")] private static extern nint GetForegroundWindow();
+    [DllImport("user32.dll")] private static extern short GetAsyncKeyState(int key);
     [DllImport("user32.dll")] private static extern nint MonitorFromWindow(nint hwnd, uint flags);
     [DllImport("user32.dll", EntryPoint = "GetMonitorInfoW")] private static extern bool GetMonitorInfo(nint monitor, ref MonitorInfo info);
     [DllImport("user32.dll")] private static extern uint GetDpiForWindow(nint hwnd);

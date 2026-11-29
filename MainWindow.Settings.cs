@@ -11,6 +11,7 @@ namespace PadControl;
 public partial class MainWindow
 {
     private readonly List<(TextBlock Label, ComboBox Choice)> keyboardOptions = [];
+    private bool updatingKeyboardOptions;
     private readonly DispatcherTimer windowPriority = new() { Interval = TimeSpan.FromSeconds(5) };
     private static readonly (string Russian, string English, bool Optional)[] KeyboardOptions =
     [
@@ -36,18 +37,23 @@ public partial class MainWindow
         for (int index = 0; index < KeyboardOptions.Length; index++)
         {
             var label = new TextBlock { VerticalAlignment = VerticalAlignment.Center };
-            var choice = new ComboBox { Width = 146, HorizontalAlignment = HorizontalAlignment.Right };
-            var line = new DockPanel { MaxWidth = 650, HorizontalAlignment = HorizontalAlignment.Left,
-                Width = 540, Margin = new Thickness(0, 4, 0, 4) };
+            var choice = new ComboBox { Width = 106 };
+            var line = new DockPanel { Margin = new Thickness(0, 5, 0, 5) };
             DockPanel.SetDock(choice, Dock.Right);
             line.Children.Add(choice);
             line.Children.Add(label);
             KeyboardBindingList.Children.Add(line);
             keyboardOptions.Add((label, choice));
+            choice.SelectionChanged += (_, _) =>
+            {
+                if (!updatingKeyboardOptions)
+                    UpdateKeyboardPreview();
+            };
         }
 
         LanguageChoice.SelectedIndex = settings.EnglishInterface ? 1 : 0;
         ApplyInterfaceLanguage();
+        LanguageChoice.SelectionChanged += ChangeInterfaceLanguage;
         CursorSpeed.ValueChanged += (_, _) => UpdateSliderCaptions();
         ScrollSpeed.ValueChanged += (_, _) => UpdateSliderCaptions();
         StickDeadZone.ValueChanged += (_, _) => UpdateSliderCaptions();
@@ -69,11 +75,29 @@ public partial class MainWindow
             WelcomePanel.Visibility = Visibility.Visible;
     }
 
-    private void ApplyInterfaceLanguage()
+    private void ApplyInterfaceLanguage(bool preserveDraft = false)
     {
         InterfaceText.Apply(settings.EnglishInterface);
-        LoadDesktopBindings(settings);
-        GamepadButtons[] values = KeyboardValues(settings.Keyboard);
+        if (preserveDraft)
+        {
+            foreach (var choice in new[] { MapA, MapB, MapX, MapY, MapLB, MapRB, MapLS, MapRS, MapUp, MapDown, MapLeft, MapRight })
+            {
+                var selected = choice.SelectedValue;
+                foreach (ComboBoxItem item in choice.Items)
+                {
+                    var (action, label) = Actions.First(entry => entry.Action == (ButtonAction)item.Tag);
+                    item.Content = T(label, EnglishActionLabel(action, label));
+                }
+                choice.SelectedIndex = -1;
+                choice.SelectedValue = selected;
+            }
+        }
+        else
+        {
+            LoadDesktopBindings(settings);
+        }
+        GamepadButtons[] values = KeyboardValues(preserveDraft ? ReadKeyboardBindings() : settings.Keyboard);
+        updatingKeyboardOptions = true;
         for (int index = 0; index < keyboardOptions.Count; index++)
         {
             var (label, choice) = keyboardOptions[index];
@@ -87,8 +111,30 @@ public partial class MainWindow
                 choice.Items.Add(new ComboBoxItem { Content = ButtonName(button), Tag = button });
             choice.SelectedValue = values[index];
         }
+        updatingKeyboardOptions = false;
+        UpdateKeyboardPreview();
         UpdateSliderCaptions();
         UpdatePageButtons();
+    }
+
+    private void ChangeInterfaceLanguage(object sender, SelectionChangedEventArgs e)
+    {
+        if (LanguageChoice.SelectedIndex < 0 || settings.EnglishInterface == (LanguageChoice.SelectedIndex == 1))
+            return;
+
+        settings = settings with { EnglishInterface = LanguageChoice.SelectedIndex == 1 };
+        ApplyInterfaceLanguage(preserveDraft: true);
+        RefreshStatus();
+        SaveStatus.Text = "";
+        try
+        {
+            settings.Save();
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            SaveStatus.Text = T("Язык изменён. Не удалось сохранить его для следующего запуска.",
+                "Language changed. Could not save it for the next launch.");
+        }
     }
 
     private void UpdateSliderCaptions()
@@ -119,6 +165,7 @@ public partial class MainWindow
 
     private KeyboardBindings ReadKeyboardBindings() => new()
     {
+        LayoutVersion = 1,
         Select = ReadButton(0), Close = ReadButton(1), Erase = ReadButton(2),
         Space = ReadButton(3), Language = ReadButton(4), SecondLanguage = ReadButton(5), Shift = ReadButton(6)
     };
@@ -154,11 +201,26 @@ public partial class MainWindow
 
     private void UpdatePageButtons()
     {
-        DesktopPageButton.Background = DesktopPage.Visibility == Visibility.Visible ? Brushes.LightSteelBlue : Brushes.Gainsboro;
-        KeyboardPageButton.Background = KeyboardPage.Visibility == Visibility.Visible ? Brushes.LightSteelBlue : Brushes.Gainsboro;
+        DesktopPageButton.Background = DesktopPage.Visibility == Visibility.Visible ? ActiveTab : InactiveTab;
+        KeyboardPageButton.Background = KeyboardPage.Visibility == Visibility.Visible ? ActiveTab : InactiveTab;
     }
 
-    private void ShowGuide(object sender, RoutedEventArgs e) => WelcomePanel.Visibility = Visibility.Visible;
+    private static readonly Brush ActiveTab = new SolidColorBrush(Color.FromRgb(46, 65, 98));
+    private static readonly Brush InactiveTab = new SolidColorBrush(Color.FromRgb(26, 35, 50));
+
+    private void ToggleOptions(object sender, RoutedEventArgs e)
+    {
+        bool open = OptionsPanel.Visibility != Visibility.Visible;
+        OptionsPanel.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+        OptionsButton.Background = open ? ActiveTab : InactiveTab;
+    }
+
+    private void ShowGuide(object sender, RoutedEventArgs e)
+    {
+        OptionsPanel.Visibility = Visibility.Collapsed;
+        OptionsButton.Background = InactiveTab;
+        WelcomePanel.Visibility = Visibility.Visible;
+    }
 
     private void OpenSupport(object sender, RoutedEventArgs e)
     {

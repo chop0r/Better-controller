@@ -176,7 +176,7 @@ public partial class MainWindow : Window
                 bool wasDesktop = desktop;
                 desktop = !desktop && !cleanupPending;
                 if (desktop != wasDesktop)
-                    controller.PulseModeChange();
+                    controller.PulseModeChange(desktop);
                 waitForNeutral = true;
                 RefreshStatus();
                 return;
@@ -279,6 +279,7 @@ public partial class MainWindow : Window
 
         keyboard = new KeyboardWindow(input, foreground, settings.Keyboard, settings.EnglishInterface);
         keyboard.Show();
+        controller?.PulseKeyboardOpen();
         RefreshStatus();
     }
 

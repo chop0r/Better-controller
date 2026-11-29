@@ -46,7 +46,10 @@ internal sealed class XboxController : IDisposable
     private nint gamepad;
     private ushort productId;
     private long nextScan;
-    private long secondPulseAt;
+    private long nextPulseAt;
+    private int pulsesRemaining;
+    private ushort pulseLow, pulseHigh;
+    private uint pulseDuration;
 
     internal XboxController()
     {
@@ -91,11 +94,8 @@ internal sealed class XboxController : IDisposable
         if (gamepad == 0)
             return false;
 
-        if (secondPulseAt != 0 && now >= secondPulseAt)
-        {
-            secondPulseAt = 0;
-            SDL_RumbleGamepad(gamepad, 60000, ushort.MaxValue, 125);
-        }
+        if (pulsesRemaining > 0 && now >= nextPulseAt)
+            SendRumblePulse(now);
 
         if (SDL_GetGamepadButton(gamepad, Button.South)) state.Buttons |= GamepadButtons.A;
         if (SDL_GetGamepadButton(gamepad, Button.East)) state.Buttons |= GamepadButtons.B;
@@ -153,10 +153,28 @@ internal sealed class XboxController : IDisposable
         }
     }
 
-    internal void PulseModeChange()
+    internal void PulseModeChange(bool desktop) =>
+        StartRumble(desktop ? 3 : 2, ushort.MaxValue, 54000, 115);
+
+    internal void PulseKeyboardOpen() => StartRumble(2, 33000, 28500, 100);
+
+    private void StartRumble(int count, ushort low, ushort high, uint duration)
     {
-        if (gamepad != 0 && SDL_RumbleGamepad(gamepad, ushort.MaxValue, 54000, 115))
-            secondPulseAt = Environment.TickCount64 + 185;
+        if (gamepad == 0)
+            return;
+
+        pulsesRemaining = count;
+        pulseLow = low;
+        pulseHigh = high;
+        pulseDuration = duration;
+        SendRumblePulse(Environment.TickCount64);
+    }
+
+    private void SendRumblePulse(long now)
+    {
+        pulsesRemaining = SDL_RumbleGamepad(gamepad, pulseLow, pulseHigh, pulseDuration)
+            ? pulsesRemaining - 1 : 0;
+        nextPulseAt = now + pulseDuration + 65;
     }
 
     private void CloseGamepad()
@@ -166,7 +184,7 @@ internal sealed class XboxController : IDisposable
             SDL_RumbleGamepad(gamepad, 0, 0, 0);
             SDL_CloseGamepad(gamepad);
         }
-        secondPulseAt = 0;
+        pulsesRemaining = 0;
         gamepad = 0;
         productId = 0;
     }
