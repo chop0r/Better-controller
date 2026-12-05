@@ -11,7 +11,8 @@ public partial class MainWindow
 
     private void InitializeTray()
     {
-        using var stream = Application.GetResourceStream(new Uri("Assets/Better-controller.ico", UriKind.Relative))!.Stream;
+        using var stream = Application.GetResourceStream(
+            new Uri("/Better-controller;component/Assets/Better-controller.ico", UriKind.Relative))!.Stream;
         using var image = new System.Drawing.Icon(stream, 24, 24);
         trayImage = (System.Drawing.Icon)image.Clone();
         trayMenu = new Forms.ContextMenuStrip();
