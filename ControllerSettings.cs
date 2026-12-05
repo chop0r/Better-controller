@@ -23,6 +23,7 @@ internal sealed record ControllerSettings
     public bool EnglishInterface { get; init; } =
         System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName != "ru";
     public bool WelcomeSeen { get; init; }
+    public bool StartupPromptAnswered { get; init; }
     public KeyboardBindings Keyboard { get; init; } = new();
     public ButtonAction A { get; init; } = ButtonAction.LeftClick;
     public ButtonAction B { get; init; } = ButtonAction.RightClick;

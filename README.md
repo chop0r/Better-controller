@@ -31,12 +31,16 @@ The keyboard sends text to the active window and closes if focus changes. Games 
 
 ## Build and run
 
+The Windows x64 setup includes the .NET runtime. Its final page offers to launch Better-controller. On first launch the app offers optional startup at Windows sign-in.
+
 Requires Windows x64 and the .NET 10 SDK. The app targets Windows 10 build 19041 or later. NuGet restores SDL 3 and the Windows SDK references. Framework-dependent builds require .NET Desktop Runtime 10 x64. Keep the executable beside its build files.
 
 ```powershell
 dotnet build .\Better-controller.csproj -c Release
 dotnet run --project .\Better-controller.csproj
 ```
+
+With Inno Setup installed, build the setup program with `pwsh -File installer/Build-Installer.ps1 -Compiler <path-to-ISCC.exe>`. The installer is written to `bin/installer`.
 
 If you move the executable, save the startup option again from the new location.
 
@@ -83,12 +87,16 @@ Better-controller позволяет управлять Windows с геймпа�
 
 ## Сборка и запуск
 
+Установщик Windows x64 включает среду .NET. На последнем экране он предлагает запустить Better-controller. При первом запуске программа предлагает включить автозапуск при входе в Windows.
+
 Нужны Windows x64 и .NET 10 SDK. Минимальная целевая версия Windows — Windows 10, сборка 19041. NuGet загружает SDL 3 и ссылки Windows SDK. Готовой сборке без встроенной среды выполнения нужен .NET Desktop Runtime 10 x64. Запускайте EXE вместе с файлами из папки сборки.
 
 ```powershell
 dotnet build .\Better-controller.csproj -c Release
 dotnet run --project .\Better-controller.csproj
 ```
+
+Чтобы собрать установщик, запустите `pwsh -File installer/Build-Installer.ps1 -Compiler <путь-к-ISCC.exe>` с установленным Inno Setup. Готовый файл появится в `bin/installer`.
 
 Если перенесёте EXE, снова сохраните автозапуск из новой папки.
 

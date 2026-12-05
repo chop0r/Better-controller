@@ -82,6 +82,8 @@ public partial class MainWindow : Window
         try
         {
             AutoStartup.IsChecked = WindowsStartup.IsEnabled();
+            if (!settings.StartupPromptAnswered && AutoStartup.IsChecked != true)
+                StartupPrompt.Visibility = Visibility.Visible;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or SecurityException)
         {
@@ -371,6 +373,7 @@ public partial class MainWindow : Window
             UseRightBumperToOpenWindow = WindowShortcutChoice.SelectedIndex == 1,
             EnglishInterface = LanguageChoice.SelectedIndex == 1,
             WelcomeSeen = settings.WelcomeSeen,
+            StartupPromptAnswered = settings.StartupPromptAnswered,
             Keyboard = bindings,
             A = (ButtonAction)MapA.SelectedValue,
             B = (ButtonAction)MapB.SelectedValue,

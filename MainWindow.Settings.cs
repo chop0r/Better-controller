@@ -282,6 +282,29 @@ public partial class MainWindow
         }
     }
 
+    private void EnableStartupFromPrompt(object sender, RoutedEventArgs e) => AnswerStartupPrompt(true);
+    private void SkipStartupFromPrompt(object sender, RoutedEventArgs e) => AnswerStartupPrompt(false);
+
+    private void AnswerStartupPrompt(bool enable)
+    {
+        try
+        {
+            if (enable)
+                WindowsStartup.SetEnabled(true);
+            AutoStartup.IsChecked = enable;
+            var updated = settings with { StartupPromptAnswered = true };
+            updated.Save();
+            settings = updated;
+            StartupPrompt.Visibility = Visibility.Collapsed;
+            SaveStatus.Text = enable ? T("Автозапуск включён.", "Startup enabled.") : "";
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or
+            System.Security.SecurityException or InvalidOperationException)
+        {
+            SaveStatus.Text = T("Не удалось сохранить выбор автозапуска.", "Could not save your startup choice.");
+        }
+    }
+
     private void DismissGuide(object sender, RoutedEventArgs e)
     {
         WelcomePanel.Visibility = Visibility.Collapsed;
