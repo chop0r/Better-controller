@@ -30,6 +30,7 @@ internal static class InterfaceText
         ("Maximize", "Развернуть", "Maximize"),
         ("Restore", "Восстановить размер", "Restore size"),
         ("Close", "Закрыть", "Close"),
+        ("HideToTray", "Свернуть в трей", "Hide to system tray"),
         ("StartupQuestion", "Запускать Better-controller свёрнутым при входе в Windows?", "Start Better-controller minimized at Windows sign-in?"),
         ("EnableStartup", "Включить автозапуск", "Enable startup"),
         ("SkipStartup", "Нет, спасибо", "No, thanks"),

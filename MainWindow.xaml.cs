@@ -78,6 +78,7 @@ public partial class MainWindow : Window
         settings = ControllerSettings.Load(out var warning);
         InitializeSettings();
         InitializeSettingsPages();
+        InitializeTray();
         SaveStatus.Text = warning is null ? null : T(warning, "Could not read the saved settings. Defaults were loaded.");
         try
         {
@@ -432,6 +433,7 @@ public partial class MainWindow : Window
 
     protected override void OnClosed(EventArgs e)
     {
+        DisposeTray();
         timer.Stop();
         keyboard?.Close();
         input.Release();

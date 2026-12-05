@@ -13,7 +13,7 @@ Better-controller is a Windows utility for using an Xbox One or Xbox Series cont
 - Hold **View + Menu** for one second to switch modes. On supported controllers, Game Mode gives two strong vibration pulses, Desktop Mode gives three, and opening the keyboard gives two medium pulses.
 - In **Desktop Mode**, move the pointer with the left stick and scroll with the right stick. A/B click by default, LB switches windows, RB opens Start, and the D-pad sends arrow keys. Mouse, keyboard and Windows actions are assignable, including on L3/R3.
 - Press **View + Y** to open the on-screen keyboard from either mode. The D-pad and left stick navigate by key. The right stick moves a pointer inside the keyboard. **A** types and **B** closes by default. Physical **Esc** also closes it.
-- Hold **View + LB** for one second to restore the settings window. You can choose **View + RB** instead. Minimize the app to keep it running in the background.
+- Hold **View + LB** for one second to restore the settings window. You can choose **View + RB** instead. The **×** button hides the window in the system tray. Double-click the tray icon to reopen it, or choose **Exit** from its menu to quit.
 - **Options** contains the guide, the author support link, the window shortcut, startup and the interface language. The EN/RU language choice applies immediately. On a fresh installation, the app opens in Russian if Windows uses Russian, and in English otherwise.
 - The main window has cursor and scroll speed controls, a stick dead zone and a reset for each set of bindings. You can swap the sticks' tilt actions independently of their L3/R3 press actions.
 
@@ -73,7 +73,7 @@ Better-controller позволяет управлять Windows с геймпа�
 - Удерживайте **View + Menu** секунду для смены режима. При поддержке вибрации Game Mode даёт два сильных импульса, Desktop Mode — три, а вызов клавиатуры — два средних.
 - В **Desktop Mode** левый стик двигает курсор, правый прокручивает. По умолчанию A/B нажимают кнопки мыши, LB переключает окно, RB открывает «Пуск», крестовина отправляет стрелки. Действия можно переназначать, включая нажатия L3/R3.
 - Нажмите **View + Y**, чтобы открыть экранную клавиатуру из любого режима. ✚ и левый стик перемещают выделение по клавишам. Правый стик двигает указатель внутри клавиатуры. По умолчанию **A** вводит символ, **B** закрывает клавиатуру. Закрыть её можно и физической клавишей **Esc**.
-- Удерживайте **View + LB** секунду, чтобы восстановить окно настроек. Сочетание можно заменить на **View + RB**. Чтобы приложение продолжило работать в фоне, сверните его.
+- Удерживайте **View + LB** секунду, чтобы восстановить окно настроек. Сочетание можно заменить на **View + RB**. Крестик **×** скрывает окно в системный трей. Двойной щелчок по значку открывает окно, пункт **«Выход»** в меню завершает приложение.
 - В меню **«Опции»** находятся подсказка, ссылка поддержки автора, сочетание вызова окна, автозапуск и язык интерфейса. Язык применяется сразу. При первом запуске программа использует русский, если он выбран в Windows, и английский в остальных случаях.
 - Скорость курсора и прокрутки, мёртвая зона и сброс назначений доступны в основном окне. Наклоны стиков можно поменять местами независимо от действий нажатий L3/R3.
 

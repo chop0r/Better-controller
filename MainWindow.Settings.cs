@@ -345,6 +345,8 @@ public partial class MainWindow
         waitForNeutral = true;
         if (WindowState == WindowState.Minimized)
             WindowState = WindowState.Normal;
+        if (!IsVisible)
+            Show();
 
         Topmost = true;
         windowPriority.Stop();

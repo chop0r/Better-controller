@@ -10,7 +10,7 @@ public partial class MainWindow
     private readonly BlurEffect optionsBlur = new() { Radius = 12 };
 
     private void MinimizeWindow(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
-    private void CloseWindow(object sender, RoutedEventArgs e) => Close();
+    private void CloseWindow(object sender, RoutedEventArgs e) => Hide();
 
     private void ToggleWindowSize(object sender, RoutedEventArgs e) =>
         WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;

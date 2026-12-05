@@ -232,7 +232,8 @@
                         AutomationProperties.Name="{DynamicResource Minimize}" />
                 <Button x:Name="WindowSizeButton" Content="□" Width="39" Padding="0" Margin="4,0" Click="ToggleWindowSize"
                         AutomationProperties.Name="{DynamicResource Maximize}" />
-                <Button Content="×" FontSize="19" Width="39" Padding="0" Click="CloseWindow" AutomationProperties.Name="{DynamicResource Close}" />
+                <Button Content="×" FontSize="19" Width="39" Padding="0" Click="CloseWindow"
+                        ToolTip="{DynamicResource HideToTray}" AutomationProperties.Name="{DynamicResource HideToTray}" />
             </StackPanel>
             <Border Background="Transparent" MouseLeftButtonDown="DragTitleBar">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0">
