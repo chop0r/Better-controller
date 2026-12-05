@@ -281,7 +281,8 @@ public partial class MainWindow : Window
         if (cleanupPending || foreground == 0)
             return;
 
-        keyboard = new KeyboardWindow(input, foreground, settings.Keyboard, settings.EnglishInterface);
+        keyboard = new KeyboardWindow(input, foreground, settings.Keyboard, settings.EnglishInterface,
+            settings.RussianKeyboardLayout, RememberKeyboardLayout);
         keyboard.Show();
         controller?.PulseKeyboardOpen();
         RefreshStatus();
@@ -374,6 +375,7 @@ public partial class MainWindow : Window
             EnglishInterface = LanguageChoice.SelectedIndex == 1,
             WelcomeSeen = settings.WelcomeSeen,
             StartupPromptAnswered = settings.StartupPromptAnswered,
+            RussianKeyboardLayout = settings.RussianKeyboardLayout,
             Keyboard = bindings,
             A = (ButtonAction)MapA.SelectedValue,
             B = (ButtonAction)MapB.SelectedValue,

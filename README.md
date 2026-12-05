@@ -29,6 +29,10 @@ The globe shows the current layout. Xbox-style badges on the globe, Space, Backs
 
 The keyboard sends text to the active window and closes if focus changes. Games can still receive physical controller input. Compatibility depends on the game, display mode and Windows permissions.
 
+## Install
+
+Download and run the Windows x64 setup from [GitHub Releases](../../releases).
+
 ## Build and run
 
 The Windows x64 setup includes the .NET runtime. Its final page offers to launch Better-controller. On first launch the app offers optional startup at Windows sign-in.
@@ -84,6 +88,10 @@ Better-controller позволяет управлять Windows с геймпа�
 ![Экранная клавиатура с подсказками и указателем](docs/screenshots/ru/on-screen-keyboard.png)
 
 Клавиатура вводит текст в активное окно и закрывается при смене фокуса. Игра может продолжать получать физический ввод с геймпада. Совместимость зависит от игры, режима отображения и разрешений Windows.
+
+## Установка
+
+Скачайте и запустите установщик Windows x64 из раздела [GitHub Releases](../../releases).
 
 ## Сборка и запуск
 

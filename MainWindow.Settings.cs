@@ -305,6 +305,20 @@ public partial class MainWindow
         }
     }
 
+    private void RememberKeyboardLayout(bool russian)
+    {
+        settings = settings with { RussianKeyboardLayout = russian };
+        try
+        {
+            settings.Save();
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            SaveStatus.Text = T("Не удалось сохранить раскладку для следующего запуска.",
+                "Could not save the keyboard layout for the next launch.");
+        }
+    }
+
     private void DismissGuide(object sender, RoutedEventArgs e)
     {
         WelcomePanel.Visibility = Visibility.Collapsed;

@@ -30,6 +30,7 @@ internal sealed class KeyboardWindow : Window
     private readonly nint target;
     private readonly KeyboardBindings bindings;
     private readonly bool english;
+    private readonly Action<bool>? onLayoutChanged;
     private GamepadButtons previous;
     private GamepadButtons direction;
     private TimeSpan repeatAt;
@@ -38,12 +39,15 @@ internal sealed class KeyboardWindow : Window
     private int row, column;
     private bool russian, shift, caps, waitingForRelease = true, closed;
 
-    internal KeyboardWindow(DesktopInput input, nint target, KeyboardBindings? bindings = null, bool english = false)
+    internal KeyboardWindow(DesktopInput input, nint target, KeyboardBindings? bindings = null, bool english = false,
+        bool russianLayout = false, Action<bool>? onLayoutChanged = null)
     {
         this.input = input;
         this.target = target;
         this.bindings = bindings ?? new();
         this.english = english;
+        russian = russianLayout;
+        this.onLayoutChanged = onLayoutChanged;
         Title = english ? "Better-controller keyboard" : "Клавиатура Better-controller";
         WindowStyle = WindowStyle.None;
         ResizeMode = ResizeMode.NoResize;
@@ -200,6 +204,7 @@ internal sealed class KeyboardWindow : Window
     {
         russian = !russian;
         Rebuild();
+        onLayoutChanged?.Invoke(russian);
     }
 
     private bool ActivateKey(TimeSpan now)
